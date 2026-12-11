@@ -33,6 +33,10 @@ web-build/
 *.keystore
 *.p8
 *.p12
+*.bak
+*.trn
+*.mdf
+*.ldf
 
 # Editores
 .idea/

@@ -241,7 +241,11 @@ function InspectionWorkspace({ session, online, onSignOut }: {
     try {
       const result = await synchronizePendingChanges(database)
       await refreshLocalData()
-      if (result.conflicts > 0) {
+      if (result.errorStatus === 401 || result.errorStatus === 403) {
+        setError('La sesión ya no tiene permiso para sincronizar. Inicia sesión de nuevo o contacta con tu supervisor.')
+      } else if (result.error) {
+        setError(result.error)
+      } else if (result.conflicts > 0) {
         setError(`${result.conflicts} cambio(s) requieren resolver un conflicto antes de continuar.`)
       } else if (result.pausedForNetwork) {
         setMessage('La conexión no está disponible. Los cambios siguen guardados en el dispositivo.')

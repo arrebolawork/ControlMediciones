@@ -11,6 +11,8 @@ export interface SyncSummary {
   repeated: number
   conflicts: number
   pausedForNetwork: boolean
+  error?: string
+  errorStatus?: number
 }
 
 export type SyncSender = (operation: QueuedMeasurement) => Promise<SyncMeasurementResponse>
@@ -26,8 +28,14 @@ export async function processSyncQueue(store: SyncQueueStore, send: SyncSender):
     let response: SyncMeasurementResponse
     try {
       response = await send(operation)
-    } catch {
-      summary.pausedForNetwork = true
+    } catch (error) {
+      const status = getHttpStatus(error)
+      if (status !== null) {
+        summary.error = error instanceof Error ? error.message : 'El servidor rechazó la operación.'
+        summary.errorStatus = status
+      } else {
+        summary.pausedForNetwork = true
+      }
       break
     }
 
@@ -54,4 +62,9 @@ export async function processSyncQueue(store: SyncQueueStore, send: SyncSender):
   }
 
   return summary
+}
+
+function getHttpStatus(error: unknown): number | null {
+  if (typeof error !== 'object' || error === null || !('status' in error)) return null
+  return typeof error.status === 'number' && error.status > 0 ? error.status : null
 }

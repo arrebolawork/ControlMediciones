@@ -107,7 +107,21 @@ docker compose up --build
 
 Abre `http://localhost:8080`. El API aplica las migraciones y prepara los roles al iniciar; el administrador inicial usa las credenciales de `.env`. SQL Server conserva los datos en un volumen nombrado y `docker compose down` no lo elimina. La composición es solo para desarrollo local: producción requiere TLS y secretos gestionados por el entorno de despliegue. Los archivos de contenedor están preparados, pero aún deben compilarse y probarse en una máquina con Docker instalado.
 
-Usuario de prueba del `.env.example`: `admin@controlmediciones.test` / `TestAdmin-2026!` (rol `Administrador`). `MSSQL_SA_PASSWORD` es la contraseña local de SQL Server; cambia todas las claves antes de compartir el entorno. La misma cuenta se crea al iniciar por primera vez con la base configurada; no existe un usuario predeterminado en producción.
+Credenciales del usuario bootstrap de desarrollo: `admin@controlmediciones.test` / `TestAdmin-2026!` (rol `Administrador`). En Compose, copia estos valores a `BOOTSTRAP_ADMIN_EMAIL` y `BOOTSTRAP_ADMIN_PASSWORD` en `.env`; `.env.example` deja los campos vacíos. Con SQL Server local Windows, configura las mismas claves `BootstrapAdmin:*` en User Secrets. Cambia la contraseña antes de compartir el entorno; no existe un usuario predeterminado en producción.
+
+### Operación Production, backups y recuperación
+
+`appsettings.Production.json` mantiene `Database:ApplyMigrations=false` y `AllowedHosts=localhost` como valores cerrados por defecto. En Azure se deben sobrescribir `AllowedHosts` con el dominio real, configurar `ASPNETCORE_ENVIRONMENT=Production` y suministrar `ConnectionStrings__DefaultConnection`, `BootstrapAdmin__Email` y `BootstrapAdmin__Password` desde Key Vault/App Service settings; nunca desde un archivo versionado. Ejecuta las migraciones Code First en un paso de release separado antes de desplegar la API. Termina TLS en App Service/Application Gateway con certificado y dominio válidos; no uses la composición local ni `TrustServerCertificate=True` en producción.
+
+La API escribe logs estructurados en stdout y ofrece `/health/live` (proceso) y `/health/ready` (conexión SQL). Configura Azure Monitor/App Insights para recoger stdout, métricas y alertas. En Azure SQL configura backups automáticos con retención adecuada y recuperación a un punto en el tiempo. Para una instancia autogestionada en Windows con autenticación integrada, los scripts usan `sqlcmd -E`, `CHECKSUM` y `RESTORE VERIFYONLY`:
+
+```powershell
+.\scripts\backup-database.ps1 -Server localhost -Database ControlMediciones -BackupDirectory 'C:\SqlBackups'
+
+.\scripts\restore-database.ps1 -Server localhost -BackupFile 'C:\SqlBackups\ControlMediciones_YYYYMMDD_HHmmss.bak' -TargetDatabase ControlMediciones_Recovery -LogicalDataName '<LogicalDataName>' -LogicalLogName '<LogicalLogName>' -DataDirectory 'C:\SQLData' -LogDirectory 'C:\SQLLogs'
+```
+
+El servicio de SQL Server debe poder escribir/leer las rutas indicadas; obtiene los nombres lógicos con `RESTORE FILELISTONLY`. El script de restauración verifica el backup y se niega a sobrescribir una base existente: restaura primero en una base nueva y valida allí migraciones y lecturas CRUD. Protege los `.bak` con permisos y cifrado del almacenamiento; no los guardes en el repositorio. Estos scripts y la configuración Azure están documentados, pero no se ejecutaron porque no hay `sqlcmd`, SQL Server ni Azure disponibles en este entorno.
 
 ---
 
@@ -968,7 +982,7 @@ Se creó el cliente técnico Expo, con inspecciones asignadas, caché SQLCipher 
 
 - `dotnet test ControlMediciones.sln --no-restore`: 28 pruebas superadas (11 unitarias y 17 de integración).
 - `npm --prefix control-mediciones-client run build`, `run lint` y `run test`: correctos; 6 pruebas Vitest superadas.
-- `npm --prefix control-mediciones-mobile run typecheck` y `test`: correctos; 2 pruebas del motor de sincronización superadas.
+- `npm --prefix control-mediciones-mobile run typecheck` y `test`: correctos; 3 pruebas del motor de sincronización superadas.
 - `npm --prefix control-mediciones-mobile audit`: 0 vulnerabilidades; Expo `install --check`: dependencias compatibles; `expo export --platform android`: bundle JS generado.
 
 **Decisiones técnicas:**
@@ -981,6 +995,38 @@ Se creó el cliente técnico Expo, con inspecciones asignadas, caché SQLCipher 
 - Añadir carga/sincronización de fotografías, firma digital y adjuntos locales.
 - No se generó un APK ni se instaló en un dispositivo Android/iOS; SQLCipher requiere un development build nativo, no Expo Go.
 - La sincronización se probó en SQLite y en el motor aislado, pero falta verificar el flujo en un dispositivo conectado a una API HTTPS real.
+
+---
+
+### Registro 009 - Preparación de operación, backup y recuperación
+
+**Estado:** Parcial; perfiles, scripts y un adaptador ERP genérico están definidos, pero SQL Server, Docker, Azure y el endpoint ERP no están disponibles para verificar.
+
+**Descripción:**
+
+Se documentó cómo ejecutar localmente con autenticación integrada de Windows, sembrar el usuario de prueba y preparar los perfiles de producción, copias de seguridad y recuperación.
+
+**Implementación:**
+
+- Se añadió `/health/ready` además del endpoint de liveness; producción mantiene migraciones manuales por etapa de release y `AllowedHosts` cerrado.
+- Los scripts `scripts/backup-database.ps1` y `scripts/restore-database.ps1` usan autenticación Windows, `CHECKSUM`/`RESTORE VERIFYONLY` y no sobrescriben una base existente.
+- `.env.example` contiene variables vacías para Compose; se documentó que `dotnet run` usa User Secrets y que el `.env` raíz es solo para el contenedor SQL con autenticación `sa`.
+- Se documentó la cuenta bootstrap local `admin@controlmediciones.test` / `TestAdmin-2026!` y se verificó su creación/rol/contraseña con `IdentityBootstrapTests` en SQLite.
+- Se añadió el puerto `IErpAdapter` y un adaptador HTTP/HTTPS con bearer token e `Idempotency-Key`, configurado mediante `Integrations:Erp:*`; los envíos quedan auditados.
+
+**Pruebas realizadas:**
+
+- `dotnet test ControlMediciones.sln --no-restore`: 31 pruebas superadas (11 unitarias y 20 de integración).
+- `ErpAdapterTests` verifica el contrato HTTPS, la credencial e idempotencia usando un servidor HTTP simulado.
+- Las migraciones no tienen cambios de modelo pendientes; Docker, `sqlcmd` y el puerto SQL local no están disponibles en este entorno.
+
+**Dependencias o tareas pendientes:**
+
+- Probar `docker compose config`, los builds y el arranque en un host con Docker.
+- Aplicar migraciones, ejecutar backup y restaurar en SQL Server real; revisar permisos y rutas de servicio.
+- Probar `scripts/backup-database.ps1` y `scripts/restore-database.ps1` contra SQL Server y validar permisos/rutas del servicio.
+- Desplegar en Azure con dominio/TLS, Key Vault, monitorización y recuperación verificada.
+- Configurar un endpoint ERP real que implemente el contrato HTTPS esperado (`Idempotency-Key` y respuesta JSON con `reference`); no se inventó un proveedor.
 
 ## 13.3. Plantilla para nuevos registros
 

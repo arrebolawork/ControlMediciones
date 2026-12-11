@@ -3,11 +3,13 @@ using System.Text.Json.Serialization;
 using ControlMediciones.Application;
 using ControlMediciones.Application.Common;
 using ControlMediciones.Application.Security;
+using ControlMediciones.Application.Reporting;
 using ControlMediciones.Application.Users;
 using ControlMediciones.Persistence;
 using ControlMediciones.Persistence.Identity;
 using ControlMediciones.Server.Security;
 using ControlMediciones.Server.Endpoints;
+using ControlMediciones.Server.Integrations;
 using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Antiforgery;
@@ -25,6 +27,7 @@ builder.Services.AddProblemDetails();
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddApplication();
+builder.Services.AddHttpClient<IErpAdapter, HttpErpAdapter>(client => client.Timeout = TimeSpan.FromSeconds(30));
 builder.Services.AddScoped<IValidator<LoginRequest>, LoginRequestValidator>();
 builder.Services.AddPersistence(builder.Configuration);
 builder.Services.AddAntiforgery(options =>
@@ -129,6 +132,17 @@ app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
         return;
     }
 
+    if (exception is ExternalIntegrationException integrationException)
+    {
+        context.Response.StatusCode = integrationException.StatusCode;
+        await Results.Problem(
+            type: "about:blank",
+            title: "La integración empresarial no está disponible.",
+            statusCode: integrationException.StatusCode,
+            detail: integrationException.Message).ExecuteAsync(context);
+        return;
+    }
+
     if (exception is DbUpdateException)
     {
         context.Response.StatusCode = StatusCodes.Status409Conflict;
@@ -169,7 +183,28 @@ app.MapNormativaEndpoints();
 app.MapInspectionEndpoints();
 app.MapReportingEndpoints();
 app.MapNotificationEndpoints();
+app.MapErpEndpoints();
 app.MapGet("/health/live", () => Results.Ok(new { status = "healthy" })).AllowAnonymous();
+app.MapGet("/health/ready", async (ControlMedicionesDbContext dbContext, ILogger<Program> logger,
+    CancellationToken cancellationToken) =>
+{
+    try
+    {
+        if (await dbContext.Database.CanConnectAsync(cancellationToken))
+        {
+            return Results.Ok(new { status = "ready" });
+        }
+    }
+    catch (Exception exception)
+    {
+        logger.LogError(exception, "La comprobación de disponibilidad no pudo conectar con SQL Server.");
+    }
+
+    return Results.Problem(
+        type: "about:blank",
+        title: "La base de datos no está disponible.",
+        statusCode: StatusCodes.Status503ServiceUnavailable);
+}).AllowAnonymous();
 
 app.MapGet("/api/auth/csrf", (HttpContext context, IAntiforgery antiforgery) =>
 {
