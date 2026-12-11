@@ -97,13 +97,13 @@ En cada etapa comprobar dependencias de proyectos, validación de entrada, rendi
 
 # Delivery Steps
 
-### * Step 1: Registrar la base y preparar el flujo `develop`
+### ✓ Step 1: Registrar la base y preparar el flujo `develop`
 El estado inicial queda versionado en `main` y `develop` queda creado desde ese commit, listo para recibir tareas.
 - Revisar los archivos incluidos y excluir secretos, `.env` locales, dependencias y artefactos según `.gitignore`.
 - Crear el commit inicial en `main` y crear `develop` desde él; no modificar `main` posteriormente.
 - Ejecutar cada entrega restante en una rama de tarea independiente creada desde `develop` e integrarla en `develop` al completar sus comprobaciones.
 
-### Stage 2: Preparar plataforma Code First, seguridad y shell responsive
+### ! Step 2: Preparar plataforma Code First, seguridad y shell responsive
 La solución dispone de persistencia SQL Server gestionada por migraciones, API protegida y una SPA navegable que constituye la base de las páginas funcionales.
 - Configurar dependencias y límites Clean Architecture en `Backend/ControlMediciones.*`, CQRS/MediatR, FluentValidation, EF Core 10, SQL Server y OpenAPI en `Backend/ControlMediciones.Server/Program.cs`.
 - Definir entidades iniciales en `Backend/ControlMediciones.Domain`; crear `DbContext`, configuraciones EF y migraciones Code First en `Backend/ControlMediciones.Persistence`; validar creación y actualización de la base sin mantener un esquema manual paralelo.
@@ -111,7 +111,7 @@ La solución dispone de persistencia SQL Server gestionada por migraciones, API 
 - Completar el stack frontend definido por `README.md`, incluidos Tailwind, Vitest y React Testing Library; crear el cliente HTTP centralizado, layout mobile-first, navegación, componentes compartidos y estados de carga/error. La SPA tendrá una base responsive comprobable y las funcionalidades posteriores se conectarán a sus endpoints.
 - Ampliar xUnit en `Tests/ControlMediciones.UnitTests` y `Tests/ControlMediciones.IntegrationTests`; añadir Dockerfiles y `docker-compose.yml`, configurar Development/Production y validar compilación, arranque, migración, autenticación y pruebas en móvil/escritorio.
 
-### Stage 3: Entregar gestión backend y frontend de obras y viviendas
+### * Step 3: Entregar gestión backend y frontend de obras y viviendas
 La API y la web permiten administrar obras, portales, manos, viviendas y habitaciones de forma persistida y responsive.
 - Primero implementar en backend entidades, restricciones, configuraciones EF Code First, repositorios/puertos, commands, queries, validadores y endpoints REST de obras, portales, manos/escaleras, viviendas y habitaciones; probar reglas, persistencia, filtros y paginación.
 - Añadir datos y operaciones de obra (cliente, estado, fechas y observaciones), plazos, filtros; CRUD de portales/manos y estadísticas de portal.
