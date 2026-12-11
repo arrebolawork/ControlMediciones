@@ -46,7 +46,7 @@ describe('UsersPage', () => {
 
     renderUsersPage()
     await user.click(await screen.findByRole('button', { name: 'Nuevo usuario' }))
-    await user.type(screen.getByRole('textbox', { name: /Nombre/ }), supervisor.displayName)
+    await user.type(await screen.findByRole('textbox', { name: /Nombre/ }), supervisor.displayName)
     await user.type(screen.getByRole('textbox', { name: /Correo electrónico/ }), supervisor.email)
     await user.type(screen.getByLabelText(/Contraseña inicial/), 'Strong-test-2026!')
     await user.click(screen.getByRole('button', { name: 'Crear usuario' }))
