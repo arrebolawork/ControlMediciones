@@ -72,7 +72,12 @@ public sealed class HabitacionConfiguration : IEntityTypeConfiguration<Habitacio
         builder.ToTable("Habitaciones");
         builder.HasKey(habitacion => habitacion.Id);
         builder.Property(habitacion => habitacion.Nombre).HasMaxLength(80).IsRequired();
+        builder.HasIndex(habitacion => habitacion.TipoHabitacionId);
         builder.Property(habitacion => habitacion.CreatedAtUtc).IsRequired();
         builder.HasIndex(habitacion => new { habitacion.ViviendaId, habitacion.Nombre }).IsUnique();
+        builder.HasOne(habitacion => habitacion.TipoHabitacion)
+            .WithMany(tipo => tipo.Habitaciones)
+            .HasForeignKey(habitacion => habitacion.TipoHabitacionId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

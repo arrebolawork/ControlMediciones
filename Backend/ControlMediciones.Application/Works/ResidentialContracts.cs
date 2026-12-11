@@ -34,7 +34,8 @@ public sealed record ViviendaDto(
     string? Observaciones,
     int HabitacionCount);
 
-public sealed record HabitacionDto(Guid Id, Guid ViviendaId, string Nombre);
+public sealed record HabitacionDto(Guid Id, Guid ViviendaId, string Nombre,
+    Guid? TipoHabitacionId, string? TipoHabitacionNombre);
 
 public sealed record ViviendaFilters(string? Search, EstadoVivienda? Estado, int Page, int PageSize);
 

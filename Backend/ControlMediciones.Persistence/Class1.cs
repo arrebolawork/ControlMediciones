@@ -1,4 +1,5 @@
 ﻿using ControlMediciones.Application.Users;
+using ControlMediciones.Application.Inspections;
 using ControlMediciones.Application.Works;
 using ControlMediciones.Persistence.Identity;
 using ControlMediciones.Persistence.Repositories;
@@ -37,6 +38,8 @@ public static class DependencyInjection
         services.AddScoped<IUserAdministration, IdentityUserAdministration>();
         services.AddScoped<IObrasRepository, ObrasRepository>();
         services.AddScoped<IResidentialRepository, ResidentialRepository>();
+        services.AddScoped<INormativaRepository, NormativaRepository>();
+        services.AddScoped<IInspectionRepository, InspectionRepository>();
 
         return services;
     }

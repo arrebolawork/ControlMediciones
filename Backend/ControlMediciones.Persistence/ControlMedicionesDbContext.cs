@@ -18,6 +18,20 @@ public sealed class ControlMedicionesDbContext(DbContextOptions<ControlMedicione
 
     public DbSet<Habitacion> Habitaciones => Set<Habitacion>();
 
+    public DbSet<TipoHabitacion> TiposHabitacion => Set<TipoHabitacion>();
+
+    public DbSet<PuntoMedicion> PuntosMedicion => Set<PuntoMedicion>();
+
+    public DbSet<VersionNormativa> VersionesNormativa => Set<VersionNormativa>();
+
+    public DbSet<ReglaNormativa> ReglasNormativa => Set<ReglaNormativa>();
+
+    public DbSet<Inspeccion> Inspecciones => Set<Inspeccion>();
+
+    public DbSet<Medicion> Mediciones => Set<Medicion>();
+
+    public DbSet<AuditEntry> Auditoria => Set<AuditEntry>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);

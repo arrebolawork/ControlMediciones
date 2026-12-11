@@ -851,6 +851,374 @@
   gap: 12px;
 }
 
+.normativa-tabs {
+  flex-wrap: wrap;
+}
+
+.normativa-section-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.normativa-section-heading h2,
+.normativa-section-heading h3 {
+  margin: 0;
+  color: #20342a;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+.normativa-section-heading h2 {
+  font-size: 19px;
+}
+
+.normativa-section-heading h3 {
+  font-size: 15px;
+}
+
+.normativa-section-heading--compact {
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.normativa-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.normativa-card {
+  min-width: 0;
+  border-color: #e4e9e5 !important;
+  background: #fff !important;
+}
+
+.normativa-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.normativa-card-heading strong {
+  color: #23392d;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.normativa-list {
+  display: grid;
+  gap: 11px;
+}
+
+.normativa-version-card {
+  overflow: hidden;
+  min-width: 0;
+  border: 1px solid #e3e9e4;
+  border-radius: 11px;
+  background: #fff;
+}
+
+.normativa-version-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 13px;
+  padding: 13px 15px;
+}
+
+.normativa-version-toggle {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 11px;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.normativa-version-toggle > span:last-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.normativa-version-toggle strong {
+  color: #20342a;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.normativa-version-toggle small {
+  color: #78867d;
+  font-size: 10px;
+}
+
+.normativa-version-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.normativa-version-rules {
+  padding: 15px;
+  border-top: 1px solid #edf0ed;
+  background: #fbfcfb;
+}
+
+.normativa-rules-list {
+  display: grid;
+  gap: 7px;
+}
+
+.normativa-rule-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 11px;
+  border: 1px solid #e7ece8;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.normativa-rule-row > span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.normativa-rule-row strong {
+  color: #2a3f32;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.normativa-rule-row small {
+  color: #7a877f;
+  font-size: 10px;
+}
+
+.rule-value-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.room-config-list {
+  display: grid;
+  gap: 10px;
+}
+
+.room-config-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 9px;
+  padding: 10px;
+  border: 1px solid #e7ece8;
+  border-radius: 9px;
+  background: #fbfcfb;
+}
+
+.inspection-layout {
+  display: grid;
+  grid-template-columns: minmax(230px, 290px) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.inspection-history-panel,
+.inspection-empty,
+.measurement-card,
+.audit-panel {
+  border-color: #e4e9e5 !important;
+  background: #fff !important;
+}
+
+.inspection-history-panel {
+  position: sticky;
+  top: 84px;
+  padding: 14px;
+  border: 1px solid #e4e9e5;
+  border-radius: 11px;
+}
+
+.inspection-panel-heading,
+.inspection-detail-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.inspection-panel-heading h2,
+.inspection-detail-heading h2,
+.audit-panel h3 {
+  margin: 0;
+  color: #20342a;
+  font-weight: 650;
+}
+
+.inspection-panel-heading h2 {
+  font-size: 15px;
+}
+
+.new-inspection-form {
+  margin: 13px 0;
+  padding: 12px;
+  border: 1px solid #e7ece8;
+  border-radius: 9px;
+  background: #f9fbf9;
+}
+
+.inspection-history-list {
+  display: grid;
+  max-height: min(52vh, 500px);
+  gap: 7px;
+  overflow-y: auto;
+  margin-top: 11px;
+}
+
+.inspection-history-card {
+  display: grid;
+  width: 100%;
+  gap: 7px;
+  padding: 10px;
+  border: 1px solid #e7ece8;
+  border-radius: 8px;
+  background: #fff;
+  color: #27392e;
+  text-align: left;
+  cursor: pointer;
+}
+
+.inspection-history-card:hover,
+.inspection-history-card--selected {
+  border-color: #9dc3aa;
+  background: #f2f8f3;
+}
+
+.inspection-history-card > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.inspection-history-card strong {
+  font-size: 11px;
+}
+
+.inspection-history-card > span {
+  color: #748179;
+  font-size: 10px;
+}
+
+.inspection-empty {
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.inspection-empty h3 {
+  color: #263a2d;
+  font-weight: 650;
+}
+
+.inspection-detail-heading {
+  align-items: flex-start;
+  margin-bottom: 15px;
+}
+
+.inspection-detail-heading h2 {
+  font-size: 20px;
+}
+
+.inspection-detail-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.audit-panel {
+  margin-bottom: 14px;
+}
+
+.audit-panel h3 {
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+
+.audit-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 0.8fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid #edf0ed;
+  color: #65756a;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+.audit-row strong {
+  color: #34493b;
+}
+
+.audit-row time {
+  color: #87928b;
+  white-space: nowrap;
+}
+
+.measurement-list {
+  display: grid;
+  gap: 10px;
+}
+
+.measurement-card {
+  min-width: 0;
+}
+
+.measurement-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.measurement-card-heading h3 {
+  margin: 0 0 4px;
+  color: #25392d;
+  font-size: 14px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.measurement-input-grid {
+  display: grid;
+  grid-template-columns: minmax(120px, 0.45fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.measurement-save-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
 @media (max-width: 900px) {
   .works-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -920,11 +1288,74 @@
   .dwelling-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  .normativa-section-heading,
+  .normativa-version-top {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .normativa-section-heading > button {
+    width: 100%;
+  }
+
+  .normativa-version-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .normativa-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .inspection-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .inspection-history-panel {
+    position: static;
+  }
+
+  .inspection-history-list {
+    max-height: 260px;
+  }
+
+  .inspection-detail-heading,
+  .measurement-card-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .inspection-detail-actions {
+    justify-content: flex-start;
+  }
+
+  .room-config-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .room-remove-button {
+    justify-self: start;
+  }
+
+  .measurement-input-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .audit-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .audit-row time {
+    white-space: normal;
+  }
 }
 
 @media (max-width: 420px) {
   .work-form-date-grid,
-  .dwelling-form-grid {
+  .dwelling-form-grid,
+  .rule-value-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 

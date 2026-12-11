@@ -266,12 +266,12 @@ Tareas:
 
 - [x] Crear entidad Habitacion.
 - [x] Configurar relación con Vivienda.
-- [ ] Crear tipos de habitación.
+- [x] Crear tipos de habitación.
 - [x] Implementar creación automática de habitaciones desde la configuración de la mano.
 - [x] Permitir modificar habitaciones individualmente.
 - [x] Crear endpoints REST.
 - [x] Crear interfaz de configuración.
-- [ ] Validar que las mediciones correspondan a las habitaciones existentes.
+- [x] Validar que las mediciones correspondan a las habitaciones existentes mediante sus FK restrictivas.
 
 ## 4.6. Inspecciones
 
@@ -297,18 +297,18 @@ Relaciones:
 
 Tareas:
 
-- [ ] Crear entidad Inspeccion.
-- [ ] Configurar relaciones.
-- [ ] Crear CreateInspeccionCommand.
-- [ ] Crear UpdateInspeccionCommand cuando proceda.
-- [ ] Crear GetInspeccionesByViviendaQuery.
-- [ ] Crear validadores.
-- [ ] Implementar repositorio.
-- [ ] Crear endpoints REST.
-- [ ] Crear formulario de inspección.
-- [ ] Permitir consultar inspecciones anteriores.
-- [ ] Registrar usuario y fecha de cada inspección.
-- [ ] Evitar que una inspección incompleta se considere favorable.
+- [x] Crear entidad Inspeccion.
+- [x] Configurar relaciones.
+- [x] Crear CreateInspeccionCommand.
+- [x] Crear UpdateInspeccionCommand cuando proceda (la edición se realiza mediante UpdateMedicionCommand).
+- [x] Crear GetInspeccionesByViviendaQuery.
+- [x] Crear validadores.
+- [x] Implementar repositorio.
+- [x] Crear endpoints REST.
+- [x] Crear formulario de inspección.
+- [x] Permitir consultar inspecciones anteriores.
+- [x] Registrar usuario y fecha de cada inspección.
+- [x] Evitar que una inspección incompleta se considere favorable.
 
 ## 4.7. Mediciones
 
@@ -328,21 +328,21 @@ Propiedades previstas:
 
 Tareas:
 
-- [ ] Crear entidad Medicion.
-- [ ] Crear catálogo de tipos de punto de medición.
-- [ ] Configurar relaciones.
-- [ ] Crear CreateMedicionCommand.
-- [ ] Crear UpdateMedicionCommand.
-- [ ] Crear GetMedicionesByInspeccionQuery.
-- [ ] Implementar validaciones de valores.
-- [ ] Implementar cálculo automático del resultado.
-- [ ] Implementar comprobación de valores mínimos.
-- [ ] Implementar control de mediciones obligatorias.
-- [ ] Crear endpoints REST.
-- [ ] Crear formulario dinámico de mediciones.
-- [ ] Mostrar visualmente los resultados favorables y desfavorables.
-- [ ] Permitir modificar mediciones con auditoría.
-- [ ] Conservar el valor normativo aplicado históricamente.
+- [x] Crear entidad Medicion.
+- [x] Crear catálogo de tipos de punto de medición.
+- [x] Configurar relaciones.
+- [x] Generar mediciones esperadas al crear la inspección.
+- [x] Crear UpdateMedicionCommand.
+- [x] Incluir las mediciones en la consulta de detalle de inspección.
+- [x] Implementar validaciones de valores.
+- [x] Implementar cálculo automático del resultado.
+- [x] Implementar comprobación de valores mínimos.
+- [x] Implementar control de mediciones obligatorias.
+- [x] Crear endpoints REST.
+- [x] Crear formulario dinámico de mediciones.
+- [x] Mostrar visualmente los resultados favorables y desfavorables.
+- [x] Permitir modificar mediciones con auditoría.
+- [x] Conservar el valor normativo aplicado históricamente.
 
 ## 4.8. Normativas
 
@@ -365,21 +365,21 @@ Propiedades previstas:
 
 Tareas:
 
-- [ ] Crear entidad Normativa.
-- [ ] Crear entidad ReglaNormativa.
-- [ ] Configurar relaciones.
-- [ ] Crear CreateNormativaCommand.
-- [ ] Crear UpdateNormativaCommand.
-- [ ] Crear GetNormativasQuery.
-- [ ] Crear GetNormativaVigenteQuery.
-- [ ] Crear validadores.
-- [ ] Implementar control de vigencias.
-- [ ] Implementar versionado.
-- [ ] Crear endpoints REST.
-- [ ] Crear pantalla de administración normativa.
-- [ ] Permitir modificar valores mínimos.
-- [ ] Evitar modificaciones destructivas de versiones históricas.
-- [ ] Implementar selección de normativa aplicable a cada inspección.
+- [x] Crear entidad/versionado Normativa.
+- [x] Crear entidad ReglaNormativa.
+- [x] Configurar relaciones.
+- [x] Crear CreateVersionNormativaCommand.
+- [x] Crear UpdateVersionNormativaCommand.
+- [x] Crear GetVersionesNormativaQuery.
+- [x] Crear GetNormativaVigenteQuery.
+- [x] Crear validadores.
+- [x] Implementar control de vigencias.
+- [x] Implementar versionado.
+- [x] Crear endpoints REST.
+- [x] Crear pantalla de administración normativa.
+- [x] Permitir modificar valores mínimos mediante borradores.
+- [x] Evitar modificaciones destructivas de versiones históricas.
+- [x] Implementar selección de normativa aplicable a cada inspección.
 
 ---
 
@@ -426,12 +426,12 @@ Tareas:
 
 - [ ] Registrar quién crea una obra.
 - [ ] Registrar quién modifica una obra.
-- [ ] Registrar quién crea una inspección.
-- [ ] Registrar quién modifica una medición.
-- [ ] Guardar valor anterior y nuevo en modificaciones sensibles.
-- [ ] Registrar fecha y hora de las operaciones.
-- [ ] Permitir consultar el historial de una vivienda.
-- [ ] Permitir consultar el historial de una inspección.
+- [x] Registrar quién crea una inspección.
+- [x] Registrar quién modifica una medición.
+- [x] Guardar valor anterior y nuevo en modificaciones de mediciones.
+- [ ] Registrar fecha y hora de todas las operaciones sensibles.
+- [x] Permitir consultar el historial de inspecciones de una vivienda.
+- [x] Permitir consultar el historial de cambios de una inspección.
 
 ---
 
@@ -488,9 +488,9 @@ Tareas:
 - [x] Gestión de manos y escaleras.
 - [x] Gestión de viviendas.
 - [ ] Detalle de vivienda.
-- [ ] Registro de inspección.
-- [ ] Historial de mediciones.
-- [ ] Administración de normativas.
+- [x] Registro de inspección.
+- [x] Historial de mediciones.
+- [x] Administración de normativas.
 - [ ] Gestión de usuarios.
 - [ ] Centro de notificaciones.
 
@@ -516,8 +516,8 @@ Tareas:
 - [x] Pruebas de Commands.
 - [x] Pruebas de Queries.
 - [x] Pruebas de validaciones.
-- [ ] Pruebas de reglas normativas.
-- [ ] Pruebas de cálculo de resultados.
+- [x] Pruebas de reglas normativas.
+- [x] Pruebas de cálculo de resultados.
 - [x] Pruebas de repositorios.
 - [x] Pruebas de integración API.
 - [ ] Pruebas de autenticación y autorización.
@@ -825,6 +825,51 @@ Se completó el slice de gestión de obras, portales, manos/escaleras, viviendas
 - Falta comprobar en navegador los flujos principales a 360 px y ejecutar builds/arranque de Docker Compose cuando haya Docker disponible.
 
 ---
+
+### Registro 006 - Normativa versionada, inspecciones y mediciones
+
+**Estado:** Completado en código y pruebas automatizadas; la ejecución contra SQL Server y la verificación visual móvil siguen pendientes.
+
+**Descripción:**
+
+Se incorporaron catálogos de puntos y tipos de habitación, reglas con vigencias versionadas, inspecciones, mediciones con snapshots normativos y trazabilidad de cambios.
+
+**Implementación:**
+
+- Cada inspección usa una versión vigente para su fecha y guarda por medición el mínimo, unidad, punto y versión aplicados; cambios posteriores de reglas no recalculan ese histórico.
+- El cálculo deja la inspección incompleta mientras falte cualquier medición obligatoria; una inspección incompleta no puede ser favorable.
+- Las mediciones generales se guardan sin `HabitacionId`; las reglas específicas se aplican a las habitaciones de su tipo.
+- Se añadieron endpoints para administrar normativa, crear inspecciones, corregir mediciones y consultar historial/auditoría, con autorización por rol.
+- La web incorpora pantallas de administración normativa y registro de inspecciones por vivienda, incluyendo resultados, mínimos aplicados y auditoría.
+- Se añadieron las migraciones `NormativaAndInspectionHistory` y `AllowGeneralRoomMeasurements`.
+
+**Archivos creados o modificados:**
+
+- `Backend/ControlMediciones.Domain/` (normativa, tipos, inspecciones, mediciones y auditoría).
+- `Backend/ControlMediciones.Application/Inspections/`.
+- `Backend/ControlMediciones.Persistence/Configurations/InspectionConfiguration.cs`, `Repositories/NormativaRepository.cs`, `Repositories/InspectionRepository.cs` y `Migrations/`.
+- `Backend/ControlMediciones.Server/Endpoints/NormativaEndpoints.cs`, `Endpoints/InspectionEndpoints.cs` y `Program.cs`.
+- `Tests/ControlMediciones.UnitTests/InspectionDomainTests.cs` y `Tests/ControlMediciones.IntegrationTests/InspectionRepositoryTests.cs`.
+- `control-mediciones-client/src/features/normativa/`, `src/features/inspections/`, `src/App.tsx` y `src/App.css`.
+- `README.md`.
+
+**Pruebas realizadas:**
+
+- `dotnet test ControlMediciones.sln --no-restore`: 24 pruebas superadas (11 unitarias y 13 de integración).
+- `npm --prefix control-mediciones-client run build`, `run lint` y `run test`: correctos; 5 pruebas Vitest superadas.
+- SQLite verifica snapshots, estados incompleto/desfavorable/favorable, actualización de valores, historial de auditoría, mediciones generales y puntos asociados a tipos de habitación.
+- EF Core Tools `migrations has-pending-model-changes`: sin cambios pendientes; `dotnet list ControlMediciones.sln package --vulnerable --include-transitive`: sin vulnerabilidades reportadas.
+
+**Decisiones técnicas:**
+
+- Las reglas se administran dentro de borradores; solo se activa una versión si contiene reglas y su vigencia no se solapa con otra versión activa.
+- Los mínimos y unidades se copian a cada `Medicion`; los eventos de cambio registran actor, fecha y valor anterior/nuevo.
+
+**Dependencias o tareas pendientes:**
+
+- No se aplicaron migraciones contra SQL Server real porque no hay una instancia ni cadena de conexión disponibles.
+- Las pruebas de rol del host usan autenticación de prueba por encabezado; falta validar el inicio/cierre real de Identity/cookies con SQL Server.
+- No se realizó comprobación visual en 360 px ni se pudieron construir/arrancar contenedores porque Docker no está instalado.
 
 ## 13.3. Plantilla para nuevos registros
 

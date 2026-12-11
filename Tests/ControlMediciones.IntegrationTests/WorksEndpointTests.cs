@@ -120,6 +120,32 @@ public sealed class WorksEndpointTests
         Assert.Contains("application/problem+json", response.Content.Headers.ContentType?.MediaType);
     }
 
+    [Fact]
+    public async Task ConsultationRoleCannotChangeNormativeRulesOrCreateInspections()
+    {
+        using var factory = CreateFactory();
+        using var client = CreateClient(factory, "Consulta");
+        var token = await GetCsrfToken(client);
+
+        using var normativeRequest = new HttpRequestMessage(HttpMethod.Post, "/api/normativa/versiones")
+        {
+            Content = JsonContent.Create(new { })
+        };
+        normativeRequest.Headers.Add("X-CSRF-TOKEN", token);
+        var normativeResponse = await client.SendAsync(normativeRequest);
+
+        using var inspectionRequest = new HttpRequestMessage(HttpMethod.Post,
+            $"/api/viviendas/{Guid.NewGuid()}/inspecciones")
+        {
+            Content = JsonContent.Create(new { fecha = "2026-06-01" })
+        };
+        inspectionRequest.Headers.Add("X-CSRF-TOKEN", token);
+        var inspectionResponse = await client.SendAsync(inspectionRequest);
+
+        Assert.Equal(HttpStatusCode.Forbidden, normativeResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, inspectionResponse.StatusCode);
+    }
+
     private static WebApplicationFactory<Program> CreateFactory() =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {

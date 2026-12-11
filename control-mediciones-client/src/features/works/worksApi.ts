@@ -187,10 +187,10 @@ export const worksApi = {
     return apiRequest<HabitacionDto[]>(`/api/viviendas/${encodeURIComponent(viviendaId)}/habitaciones`)
   },
 
-  updateHabitaciones(viviendaId: string, nombres: string[]) {
+  updateHabitaciones(viviendaId: string, habitaciones: { nombre: string; tipoHabitacionId: string | null }[]) {
     return apiRequest<HabitacionDto[]>(`/api/viviendas/${encodeURIComponent(viviendaId)}/habitaciones`, {
       method: 'PUT',
-      body: JSON.stringify({ nombres }),
+      body: JSON.stringify({ habitaciones }),
     })
   },
 }

@@ -59,6 +59,10 @@ builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("ManageWorks", policy =>
         policy.RequireRole(RoleNames.Administrator, RoleNames.Supervisor));
+    options.AddPolicy("ManageNormativa", policy =>
+        policy.RequireRole(RoleNames.Administrator, RoleNames.Supervisor));
+    options.AddPolicy("ManageInspections", policy =>
+        policy.RequireRole(RoleNames.Administrator, RoleNames.Supervisor, RoleNames.Technician));
     options.FallbackPolicy = new AuthorizationPolicyBuilder()
         .RequireAuthenticatedUser()
         .Build();
@@ -149,6 +153,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapWorksEndpoints();
+app.MapNormativaEndpoints();
+app.MapInspectionEndpoints();
 app.MapGet("/health/live", () => Results.Ok(new { status = "healthy" })).AllowAnonymous();
 
 app.MapGet("/api/auth/csrf", (HttpContext context, IAntiforgery antiforgery) =>

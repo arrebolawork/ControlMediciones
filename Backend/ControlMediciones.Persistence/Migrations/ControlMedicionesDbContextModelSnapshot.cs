@@ -22,6 +22,61 @@ namespace ControlMediciones.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("ControlMediciones.Domain.AuditEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("ActorId")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("EntityId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("Field")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("NewValue")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTimeOffset>("OccurredAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("OldValue")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId", "OccurredAtUtc");
+
+                    b.HasIndex("EntityType", "EntityId", "OccurredAtUtc");
+
+                    b.ToTable("Auditoria", (string)null);
+                });
+
             modelBuilder.Entity("ControlMediciones.Domain.Habitacion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -36,6 +91,9 @@ namespace ControlMediciones.Persistence.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("nvarchar(80)");
 
+                    b.Property<Guid?>("TipoHabitacionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTimeOffset?>("UpdatedAtUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -44,10 +102,60 @@ namespace ControlMediciones.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("TipoHabitacionId");
+
                     b.HasIndex("ViviendaId", "Nombre")
                         .IsUnique();
 
                     b.ToTable("Habitaciones", (string)null);
+                });
+
+            modelBuilder.Entity("ControlMediciones.Domain.Inspeccion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreadaEnUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateOnly>("Fecha")
+                        .HasColumnType("date");
+
+                    b.Property<string>("TecnicoId")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("VersionNormativaCodigo")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<Guid>("VersionNormativaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ViviendaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VersionNormativaId");
+
+                    b.HasIndex("ViviendaId", "Fecha");
+
+                    b.ToTable("Inspecciones", (string)null);
                 });
 
             modelBuilder.Entity("ControlMediciones.Domain.Mano", b =>
@@ -79,6 +187,87 @@ namespace ControlMediciones.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Manos", (string)null);
+                });
+
+            modelBuilder.Entity("ControlMediciones.Domain.Medicion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CodigoPuntoAplicado")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("HabitacionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("InspeccionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("MinimoAplicado")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<DateTimeOffset?>("ModificadaEnUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ModificadaPor")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("NombrePuntoAplicado")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<bool>("Obligatoria")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Observaciones")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<Guid>("PuntoMedicionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("TipoPuntoAplicado")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("UnidadAplicada")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<decimal?>("Valor")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<string>("VersionNormativaAplicada")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HabitacionId");
+
+                    b.HasIndex("PuntoMedicionId");
+
+                    b.HasIndex("InspeccionId", "HabitacionId", "PuntoMedicionId")
+                        .IsUnique()
+                        .HasFilter("[HabitacionId] IS NOT NULL");
+
+                    b.ToTable("Mediciones", (string)null);
                 });
 
             modelBuilder.Entity("ControlMediciones.Domain.Obra", b =>
@@ -160,6 +349,170 @@ namespace ControlMediciones.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Portales", (string)null);
+                });
+
+            modelBuilder.Entity("ControlMediciones.Domain.PuntoMedicion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<Guid?>("TipoHabitacionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Unidad")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique();
+
+                    b.HasIndex("TipoHabitacionId");
+
+                    b.ToTable("PuntosMedicion", (string)null);
+                });
+
+            modelBuilder.Entity("ControlMediciones.Domain.ReglaNormativa", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<decimal>("Minimo")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<bool>("Obligatoria")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("PuntoMedicionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Unidad")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("VersionNormativaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PuntoMedicionId");
+
+                    b.HasIndex("VersionNormativaId", "PuntoMedicionId")
+                        .IsUnique();
+
+                    b.ToTable("ReglasNormativa", (string)null);
+                });
+
+            modelBuilder.Entity("ControlMediciones.Domain.TipoHabitacion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique();
+
+                    b.ToTable("TiposHabitacion", (string)null);
+                });
+
+            modelBuilder.Entity("ControlMediciones.Domain.VersionNormativa", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateOnly>("VigenteDesde")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("VigenteHasta")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique();
+
+                    b.HasIndex("VigenteDesde", "VigenteHasta");
+
+                    b.ToTable("VersionesNormativa", (string)null);
                 });
 
             modelBuilder.Entity("ControlMediciones.Domain.Vivienda", b =>
@@ -409,11 +762,37 @@ namespace ControlMediciones.Persistence.Migrations
 
             modelBuilder.Entity("ControlMediciones.Domain.Habitacion", b =>
                 {
+                    b.HasOne("ControlMediciones.Domain.TipoHabitacion", "TipoHabitacion")
+                        .WithMany("Habitaciones")
+                        .HasForeignKey("TipoHabitacionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("ControlMediciones.Domain.Vivienda", "Vivienda")
                         .WithMany("Habitaciones")
                         .HasForeignKey("ViviendaId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("TipoHabitacion");
+
+                    b.Navigation("Vivienda");
+                });
+
+            modelBuilder.Entity("ControlMediciones.Domain.Inspeccion", b =>
+                {
+                    b.HasOne("ControlMediciones.Domain.VersionNormativa", "VersionNormativa")
+                        .WithMany()
+                        .HasForeignKey("VersionNormativaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ControlMediciones.Domain.Vivienda", "Vivienda")
+                        .WithMany()
+                        .HasForeignKey("ViviendaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("VersionNormativa");
 
                     b.Navigation("Vivienda");
                 });
@@ -429,6 +808,32 @@ namespace ControlMediciones.Persistence.Migrations
                     b.Navigation("Portal");
                 });
 
+            modelBuilder.Entity("ControlMediciones.Domain.Medicion", b =>
+                {
+                    b.HasOne("ControlMediciones.Domain.Habitacion", "Habitacion")
+                        .WithMany()
+                        .HasForeignKey("HabitacionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ControlMediciones.Domain.Inspeccion", "Inspeccion")
+                        .WithMany("Mediciones")
+                        .HasForeignKey("InspeccionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ControlMediciones.Domain.PuntoMedicion", "PuntoMedicion")
+                        .WithMany()
+                        .HasForeignKey("PuntoMedicionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Habitacion");
+
+                    b.Navigation("Inspeccion");
+
+                    b.Navigation("PuntoMedicion");
+                });
+
             modelBuilder.Entity("ControlMediciones.Domain.Portal", b =>
                 {
                     b.HasOne("ControlMediciones.Domain.Obra", "Obra")
@@ -438,6 +843,35 @@ namespace ControlMediciones.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Obra");
+                });
+
+            modelBuilder.Entity("ControlMediciones.Domain.PuntoMedicion", b =>
+                {
+                    b.HasOne("ControlMediciones.Domain.TipoHabitacion", "TipoHabitacion")
+                        .WithMany()
+                        .HasForeignKey("TipoHabitacionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("TipoHabitacion");
+                });
+
+            modelBuilder.Entity("ControlMediciones.Domain.ReglaNormativa", b =>
+                {
+                    b.HasOne("ControlMediciones.Domain.PuntoMedicion", "PuntoMedicion")
+                        .WithMany("Reglas")
+                        .HasForeignKey("PuntoMedicionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ControlMediciones.Domain.VersionNormativa", "VersionNormativa")
+                        .WithMany("Reglas")
+                        .HasForeignKey("VersionNormativaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("PuntoMedicion");
+
+                    b.Navigation("VersionNormativa");
                 });
 
             modelBuilder.Entity("ControlMediciones.Domain.Vivienda", b =>
@@ -502,6 +936,11 @@ namespace ControlMediciones.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ControlMediciones.Domain.Inspeccion", b =>
+                {
+                    b.Navigation("Mediciones");
+                });
+
             modelBuilder.Entity("ControlMediciones.Domain.Mano", b =>
                 {
                     b.Navigation("Viviendas");
@@ -515,6 +954,21 @@ namespace ControlMediciones.Persistence.Migrations
             modelBuilder.Entity("ControlMediciones.Domain.Portal", b =>
                 {
                     b.Navigation("Manos");
+                });
+
+            modelBuilder.Entity("ControlMediciones.Domain.PuntoMedicion", b =>
+                {
+                    b.Navigation("Reglas");
+                });
+
+            modelBuilder.Entity("ControlMediciones.Domain.TipoHabitacion", b =>
+                {
+                    b.Navigation("Habitaciones");
+                });
+
+            modelBuilder.Entity("ControlMediciones.Domain.VersionNormativa", b =>
+                {
+                    b.Navigation("Reglas");
                 });
 
             modelBuilder.Entity("ControlMediciones.Domain.Vivienda", b =>

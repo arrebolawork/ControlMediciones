@@ -157,7 +157,7 @@ public static class WorksEndpoints
         viviendas.MapPut("/{id:guid}/habitaciones", async (Guid id, UpdateHabitacionesRequest request,
             ISender sender, CancellationToken cancellationToken) =>
         {
-            var habitaciones = await sender.Send(new UpdateHabitacionesCommand(id, request.Nombres), cancellationToken);
+            var habitaciones = await sender.Send(new UpdateHabitacionesCommand(id, request.Habitaciones), cancellationToken);
             return habitaciones is null ? Results.NotFound() : Results.Ok(habitaciones);
         }).RequireAuthorization("ManageWorks");
 
@@ -182,4 +182,4 @@ public sealed record CreateViviendaRequest(int Planta, string Puerta, string? Ob
 
 public sealed record UpdateViviendaRequest(int Planta, string Puerta, EstadoVivienda Estado, string? Observaciones);
 
-public sealed record UpdateHabitacionesRequest(IReadOnlyList<string> Nombres);
+public sealed record UpdateHabitacionesRequest(IReadOnlyList<ConfiguracionHabitacion> Habitaciones);

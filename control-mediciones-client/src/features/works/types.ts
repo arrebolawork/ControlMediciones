@@ -61,4 +61,6 @@ export interface HabitacionDto {
   id: string
   viviendaId: string
   nombre: string
+  tipoHabitacionId: string | null
+  tipoHabitacionNombre: string | null
 }

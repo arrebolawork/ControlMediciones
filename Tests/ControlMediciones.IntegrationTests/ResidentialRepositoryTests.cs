@@ -22,6 +22,7 @@ public sealed class ResidentialRepositoryTests
 
         var obras = new ObrasRepository(dbContext);
         var residential = new ResidentialRepository(dbContext);
+        var normativa = new NormativaRepository(dbContext);
         var cancellationToken = CancellationToken.None;
         var obra = await new CreateObraCommandHandler(obras).Handle(
             new CreateObraCommand("Reforma Norte", "Acme", "Calle Mayor 10",
@@ -40,8 +41,10 @@ public sealed class ResidentialRepositoryTests
         Assert.Equal(new[] { "Habitación 1", "Habitación 2", "Habitación 3" },
             initialRooms.Select(room => room.Nombre).ToArray());
 
-        var updatedRooms = await new UpdateHabitacionesCommandHandler(residential).Handle(
-            new UpdateHabitacionesCommand(vivienda.Id, ["Cocina", "Salón"]), cancellationToken);
+        var updatedRooms = await new UpdateHabitacionesCommandHandler(residential, normativa).Handle(
+            new UpdateHabitacionesCommand(vivienda.Id,
+                [new ConfiguracionHabitacion("Cocina", null), new ConfiguracionHabitacion("Salón", null)]),
+            cancellationToken);
         Assert.Equal(new[] { "Cocina", "Salón" }, updatedRooms!.Select(room => room.Nombre).ToArray());
 
         var page = await new GetViviendasByObraQueryHandler(obras, residential).Handle(

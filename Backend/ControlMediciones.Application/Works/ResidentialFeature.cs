@@ -1,4 +1,5 @@
 using ControlMediciones.Application.Common;
+using ControlMediciones.Application.Inspections;
 using ControlMediciones.Domain;
 using FluentValidation;
 using MediatR;
@@ -403,7 +404,7 @@ public sealed class GetHabitacionesQueryHandler(IResidentialRepository residenti
     }
 }
 
-public sealed record UpdateHabitacionesCommand(Guid ViviendaId, IReadOnlyList<string> Nombres)
+public sealed record UpdateHabitacionesCommand(Guid ViviendaId, IReadOnlyList<ConfiguracionHabitacion> Habitaciones)
     : IRequest<IReadOnlyList<HabitacionDto>?>;
 
 public sealed class UpdateHabitacionesCommandValidator : AbstractValidator<UpdateHabitacionesCommand>
@@ -411,30 +412,48 @@ public sealed class UpdateHabitacionesCommandValidator : AbstractValidator<Updat
     public UpdateHabitacionesCommandValidator()
     {
         RuleFor(command => command.ViviendaId).NotEmpty();
-        RuleFor(command => command.Nombres).NotNull()
-            .Must(names => names is { Count: >= 1 and <= 20 })
+        RuleFor(command => command.Habitaciones).NotNull()
+            .Must(habitaciones => habitaciones is { Count: >= 1 and <= 20 })
             .WithMessage("Cada vivienda debe tener entre 1 y 20 habitaciones.");
-        RuleForEach(command => command.Nombres).NotEmpty().MaximumLength(80);
-        RuleFor(command => command.Nombres)
-            .Must(names => names is not null
-                && names.Distinct(StringComparer.OrdinalIgnoreCase).Count() == names.Count)
+        RuleForEach(command => command.Habitaciones).ChildRules(habitacion =>
+        {
+            habitacion.RuleFor(item => item.Nombre).NotEmpty().MaximumLength(80);
+            habitacion.RuleFor(item => item.TipoHabitacionId)
+                .Must(id => !id.HasValue || id.Value != Guid.Empty);
+        });
+        RuleFor(command => command.Habitaciones)
+            .Must(habitaciones => habitaciones is not null
+                && habitaciones.Select(item => item.Nombre).Distinct(StringComparer.OrdinalIgnoreCase).Count() == habitaciones.Count)
             .WithMessage("Los nombres de las habitaciones no pueden repetirse.");
     }
 }
 
-public sealed class UpdateHabitacionesCommandHandler(IResidentialRepository residential)
+public sealed class UpdateHabitacionesCommandHandler(
+    IResidentialRepository residential,
+    INormativaRepository normativa)
     : IRequestHandler<UpdateHabitacionesCommand, IReadOnlyList<HabitacionDto>?>
 {
     public async Task<IReadOnlyList<HabitacionDto>?> Handle(UpdateHabitacionesCommand request,
         CancellationToken cancellationToken)
     {
+        var tipoIds = request.Habitaciones.Where(habitacion => habitacion.TipoHabitacionId.HasValue)
+            .Select(habitacion => habitacion.TipoHabitacionId!.Value).Distinct().ToArray();
+        foreach (var tipoId in tipoIds)
+        {
+            var tipo = await normativa.GetTipoHabitacionTrackedAsync(tipoId, cancellationToken);
+            if (tipo is null || !tipo.Activo)
+            {
+                throw new ValidationException("Todas las habitaciones deben usar tipos activos.");
+            }
+        }
+
         var vivienda = await residential.GetViviendaTrackedAsync(request.ViviendaId, cancellationToken);
         if (vivienda is null)
         {
             return null;
         }
 
-        vivienda.EstablecerHabitaciones(request.Nombres);
+        vivienda.EstablecerHabitaciones(request.Habitaciones);
         residential.AddHabitaciones(vivienda.Habitaciones);
         await residential.SaveChangesAsync(cancellationToken);
         return await residential.GetHabitacionesAsync(vivienda.Id, cancellationToken);

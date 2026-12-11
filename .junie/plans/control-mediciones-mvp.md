@@ -118,14 +118,14 @@ La API y la web permiten administrar obras, portales, manos, viviendas y habitac
 - Crear viviendas por mano/obra con planta, puerta y estado; heredar habitaciones predeterminadas, permitir personalización individual y validar cambios frente a inspecciones existentes.
 - Después conectar la web: listado, alta, detalle y edición de obras; portales; manos/escaleras; viviendas y habitaciones, adaptando tablas/formularios a móvil y verificando los flujos de interfaz.
 
-### * Step 4: Implementar backend y frontend de normativa, inspecciones y mediciones
+### ! Step 4: Implementar backend y frontend de normativa, inspecciones y mediciones
 Los técnicos registran y corrigen mediciones desde una experiencia responsive, con resultado verificable, historial y regla normativa preservada.
 - Primero implementar en backend catálogos de puntos/tipos de habitación, entidades y versionado de normativa, vigencias, comandos, consultas, validadores, persistencia y endpoints de inspecciones/mediciones vinculadas a usuario y vivienda.
 - Calcular automáticamente resultados y requisitos obligatorios; bloquear el estado favorable de inspecciones incompletas y guardar versión, mínimo y unidad aplicados.
 - Registrar auditoría con actor, fecha y valores anteriores/nuevos; probar reglas, seguridad, concurrencia, integridad y conservación histórica.
 - Después crear las pantallas de administración normativa, registro dinámico de inspección, edición de mediciones y consulta de historiales de vivienda/inspección; adaptar formularios a móvil y comprobar los flujos con pruebas frontend.
 
-###   Step 5: Entregar seguimiento, analítica, notificaciones e informes
+### * Step 5: Entregar seguimiento, analítica, notificaciones e informes
 La API produce resúmenes trazables y la web permite supervisar avance, avisos e informes desde móvil o escritorio.
 - Primero implementar queries/servicios backend para dashboard, conteos por estado, fechas límite, estadísticas por obra, portal, fecha, técnico y normativa, y comparación histórica de obras; validar agregados, permisos y rendimiento.
 - Añadir notificaciones de éxito/error/validación, resultados desfavorables y obras próximas o vencidas; crear persistencia/centro de notificaciones y envío de correo.

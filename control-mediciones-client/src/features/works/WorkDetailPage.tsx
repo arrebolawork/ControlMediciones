@@ -219,7 +219,10 @@ function PortalCard({ portal, obraId, canManage, onError, onChanged }: {
     onError: error => onError(errorMessage(error)),
   })
   const roomsMutation = useMutation({
-    mutationFn: ({ id, names }: { id: string; names: string[] }) => worksApi.updateHabitaciones(id, names),
+    mutationFn: ({ id, habitaciones }: {
+      id: string
+      habitaciones: { nombre: string; tipoHabitacionId: string | null }[]
+    }) => worksApi.updateHabitaciones(id, habitaciones),
     onSuccess: async () => {
       await Promise.all([
         ...(roomsVivienda ? [queryClient.invalidateQueries({ queryKey: ['habitaciones', roomsVivienda.id] })] : []),
@@ -334,7 +337,7 @@ function PortalCard({ portal, obraId, canManage, onError, onChanged }: {
         }} />
       {roomsVivienda && <HabitacionesFormModal opened viviendaId={roomsVivienda.id}
         viviendaName={`${roomsVivienda.planta}º ${roomsVivienda.puerta}`} saving={roomsMutation.isPending}
-        onClose={() => setRoomsVivienda(null)} onSubmit={names => roomsMutation.mutate({ id: roomsVivienda.id, names })} />}
+        onClose={() => setRoomsVivienda(null)} onSubmit={habitaciones => roomsMutation.mutate({ id: roomsVivienda.id, habitaciones })} />}
       <ConfirmDeleteModal opened={portalDeleteOpened} title="Eliminar portal" description={`¿Eliminar ${portal.nombre}? No se puede si tiene manos asociadas.`}
         loading={deleteMutation.isPending} onClose={() => setPortalDeleteOpened(false)} onConfirm={() => deleteMutation.mutate({ type: 'portal', id: portal.id })} />
       <ConfirmDeleteModal opened={manoDelete !== null} title="Eliminar mano" description={`¿Eliminar ${manoDelete?.nombre}? No se puede si tiene viviendas asociadas.`}
@@ -359,6 +362,9 @@ function DwellingCard({ vivienda, canManage, onEdit, onEditRooms, onDelete }: {
         <Badge size="sm" color={vivienda.estado === 'Activa' ? 'teal' : 'gray'} variant="light">{vivienda.estado}</Badge>
       </div>
       <div className="dwelling-card-rooms"><span>{vivienda.habitacionCount}</span> habitaciones configuradas</div>
+      <Button component={Link} to={`/viviendas/${vivienda.id}/inspecciones`} size="xs" variant="light" fullWidth>
+        Inspecciones
+      </Button>
       {canManage && <div className="dwelling-card-actions">
         <Button size="xs" variant="light" onClick={onEditRooms}>Habitaciones</Button>
         <Button size="xs" variant="default" onClick={onEdit}>Editar</Button>
