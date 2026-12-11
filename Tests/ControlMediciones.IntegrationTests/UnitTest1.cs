@@ -51,6 +51,35 @@ public sealed class ApiSecurityTests
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    [Fact]
+    public async Task ChangePasswordRequiresAnAuthenticatedSession()
+    {
+        using var factory = CreateFactory();
+        using var client = CreateClient(factory);
+        var token = await GetCsrfToken(client);
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/change-password")
+        {
+            Content = System.Net.Http.Json.JsonContent.Create(new
+            {
+                currentPassword = "Current-test-2026!",
+                newPassword = "New-password-2026!"
+            })
+        };
+        request.Headers.Add("X-CSRF-TOKEN", token);
+
+        var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    private static async Task<string> GetCsrfToken(HttpClient client)
+    {
+        var response = await client.GetAsync("/api/auth/csrf");
+        response.EnsureSuccessStatusCode();
+        using var document = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return document.RootElement.GetProperty("token").GetString()!;
+    }
+
     private static WebApplicationFactory<Program> CreateFactory() =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {

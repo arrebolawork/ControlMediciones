@@ -8,6 +8,7 @@ import { NotificationCenter } from './features/notifications/NotificationCenter'
 import { FeedbackProvider } from './features/notifications/FeedbackProvider'
 
 const LoginPage = lazy(() => import('./pages/LoginPage').then(module => ({ default: module.LoginPage })))
+const ChangePasswordPage = lazy(() => import('./pages/ChangePasswordPage').then(module => ({ default: module.ChangePasswordPage })))
 const WorksPage = lazy(() => import('./features/works/WorksPage').then(module => ({ default: module.WorksPage })))
 const WorkDetailPage = lazy(() => import('./features/works/WorkDetailPage').then(module => ({ default: module.WorkDetailPage })))
 const NormativaPage = lazy(() => import('./features/normativa/NormativaPage').then(module => ({ default: module.NormativaPage })))
@@ -22,6 +23,7 @@ const navigationItems = [
   { to: '/inspecciones', label: 'Inspecciones', section: 'GESTIÓN' },
   { to: '/normativa', label: 'Normativa', section: 'CONFIGURACIÓN' },
   { to: '/seguimiento', label: 'Seguimiento', section: 'CONFIGURACIÓN' },
+  { to: '/cuenta/seguridad', label: 'Seguridad', section: 'CUENTA' },
 ]
 
 function App() {
@@ -72,6 +74,7 @@ function ApplicationRoutes() {
           <Route path="inspecciones" element={<ModulePage title="Inspecciones" description="Registra mediciones y consulta el historial de cada vivienda." />} />
           <Route path="normativa" element={<Suspense fallback={<LoadingPage />}><NormativaPage session={sessionQuery.data!} /></Suspense>} />
           <Route path="seguimiento" element={<Suspense fallback={<LoadingPage />}><AnalyticsPage /></Suspense>} />
+          <Route path="cuenta/seguridad" element={<Suspense fallback={<LoadingPage />}><ChangePasswordPage /></Suspense>} />
           {sessionQuery.data?.roles.includes('Administrador') && (
             <Route path="usuarios" element={<Suspense fallback={<LoadingPage />}><UsersPage /></Suspense>} />
           )}

@@ -29,6 +29,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddApplication();
 builder.Services.AddHttpClient<IErpAdapter, HttpErpAdapter>(client => client.Timeout = TimeSpan.FromSeconds(30));
 builder.Services.AddScoped<IValidator<LoginRequest>, LoginRequestValidator>();
+builder.Services.AddScoped<IValidator<ChangePasswordRequest>, ChangePasswordRequestValidator>();
 builder.Services.AddPersistence(builder.Configuration);
 builder.Services.AddAntiforgery(options =>
 {
@@ -264,6 +265,38 @@ app.MapGet("/api/auth/me", async (HttpContext context, UserManager<ApplicationUs
     return Results.Ok(new AuthSession(user.Id, user.Email ?? string.Empty, user.DisplayName, roles));
 });
 
+app.MapPost("/api/auth/change-password", async (ChangePasswordRequest request,
+    IValidator<ChangePasswordRequest> validator, HttpContext context,
+    UserManager<ApplicationUser> userManager, SignInManager<ApplicationUser> signInManager,
+    CancellationToken cancellationToken) =>
+{
+    var validation = await validator.ValidateAsync(request, cancellationToken);
+    if (!validation.IsValid)
+    {
+        return Results.ValidationProblem(validation.Errors
+            .GroupBy(error => error.PropertyName)
+            .ToDictionary(group => group.Key, group => group.Select(error => error.ErrorMessage).ToArray()));
+    }
+
+    var user = await userManager.GetUserAsync(context.User);
+    if (user is null)
+    {
+        return Results.Unauthorized();
+    }
+
+    var result = await userManager.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword);
+    if (!result.Succeeded)
+    {
+        return Results.ValidationProblem(new Dictionary<string, string[]>
+        {
+            ["password"] = result.Errors.Select(error => error.Description).ToArray()
+        });
+    }
+
+    await signInManager.RefreshSignInAsync(user);
+    return Results.NoContent();
+}).RequireRateLimiting("login");
+
 var userEndpoints = app.MapGroup("/api/users")
     .RequireAuthorization(policy => policy.RequireRole(RoleNames.Administrator));
 userEndpoints.MapGet("", async (ISender sender, CancellationToken cancellationToken) =>
@@ -279,6 +312,7 @@ userEndpoints.MapPost("", async (CreateUserCommand command, ISender sender, Canc
 app.Run();
 
 public sealed record LoginRequest(string Email, string Password, bool RememberMe);
+public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 
 public sealed class LoginRequestValidator : AbstractValidator<LoginRequest>
 {
@@ -286,6 +320,15 @@ public sealed class LoginRequestValidator : AbstractValidator<LoginRequest>
     {
         RuleFor(request => request.Email).NotEmpty().EmailAddress().MaximumLength(256);
         RuleFor(request => request.Password).NotEmpty().MaximumLength(128);
+    }
+}
+
+public sealed class ChangePasswordRequestValidator : AbstractValidator<ChangePasswordRequest>
+{
+    public ChangePasswordRequestValidator()
+    {
+        RuleFor(request => request.CurrentPassword).NotEmpty().MaximumLength(128);
+        RuleFor(request => request.NewPassword).NotEmpty().MinimumLength(12).MaximumLength(128);
     }
 }
 
