@@ -86,7 +86,7 @@ dotnet user-secrets set "BootstrapAdmin:DisplayName" "Administrador" --project B
 
 Con `Database:ApplyMigrations=true`, el arranque crea la base si el usuario de PostgreSQL tiene permiso para hacerlo, aplica las migraciones y crea los roles definidos; el usuario bootstrap obtiene el rol `Administrador`. La cuenta de prueba local es `admin@controlmediciones.test` / `TestAdmin-2026!`; cambia la contraseña si el entorno se comparte. Identity requiere 12 caracteres como mínimo, mayúscula, minúscula, número y símbolo. Este cambio no convierte automáticamente los datos de SQL Server: la base anterior permanece intacta y PostgreSQL empieza con su propio esquema. Para ejecutar el backend por HTTPS y el cliente con su proxy local:
 
-El usuario configurado como `BootstrapAdmin:Email` se crea con rol `Administrador` y esas mismas credenciales se usan en la pantalla Login. No existe una cuenta predeterminada en producción; el test `IdentityBootstrapTests` verifica el alta explícita usando una base SQLite temporal.
+El usuario configurado como `BootstrapAdmin:Email` se crea con rol `Administrador` y esas mismas credenciales se usan en la pantalla Login. No existe una cuenta predeterminada en producción: configura el correo y la contraseña en los secretos del despliegue antes del primer arranque. Una vez dentro, cualquier usuario autenticado puede cambiar su contraseña desde la sección **Seguridad**; debe conocer la contraseña actual. Modificar las variables bootstrap después de crear la cuenta no cambia su contraseña. El test `IdentityBootstrapTests` verifica el alta explícita usando una base SQLite temporal.
 
 ```powershell
 dotnet run --project Backend/ControlMediciones.Server --launch-profile https
