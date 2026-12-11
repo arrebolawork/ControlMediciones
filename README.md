@@ -73,7 +73,7 @@ La solución estará dividida en cinco proyectos:
 
 ### Configuración local de desarrollo
 
-El backend usa SQL Server mediante EF Core Code First. El repositorio no incluye secretos ni credenciales de producción; `.env.example` solo contiene valores públicos de prueba para el Compose local. Para desarrollo con `dotnet run`, guarda la cadena de conexión y las credenciales en User Secrets:
+El backend usa SQL Server mediante EF Core Code First. El repositorio no incluye secretos ni contraseñas; `.env.example` deja vacías las variables de Compose. Para desarrollo local con autenticación de Windows, `dotnet run` lee la conexión desde User Secrets (no carga archivos `.env`):
 
 ```powershell
 dotnet user-secrets init --project Backend/ControlMediciones.Server
@@ -97,7 +97,7 @@ Vite sirve el cliente en `http://localhost:5173` y reenvía `/api` y `/health` a
 
 ### Ejecución local con Docker Compose
 
-La composición de desarrollo levanta un SQL Server en contenedor, la API y el cliente Nginx. Esta ruta usa autenticación SQL (`sa`), no puede usar la autenticación de Windows de tu instancia local. Copia `.env.example` a `.env` solo si quieres usar Compose; el ejemplo contiene credenciales conocidas exclusivamente para desarrollo local. `.env` está ignorado por Git y no debe compartirse ni usarse en producción:
+La composición de desarrollo levanta un SQL Server en contenedor, la API y el cliente Nginx. Esta ruta usa autenticación SQL (`sa`), no puede usar la autenticación de Windows de tu instancia local. Si usas Compose, copia `.env.example` a `.env` y rellena las tres variables con credenciales locales; `.env` está ignorado por Git y no debe compartirse ni usarse en producción:
 
 ```powershell
 Copy-Item .env.example .env
