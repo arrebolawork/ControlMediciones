@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form'
 import { Link, useParams } from 'react-router-dom'
 import { z } from 'zod'
 import { ApiError, type AuthSession } from '../../lib/api'
+import { TimedAlert } from '../notifications/TimedAlert'
 import { useFeedback } from '../notifications/useFeedback'
 import { worksApi } from '../works/worksApi'
 import { inspectionsApi, type EstadoInspeccion, type InspeccionDto, type InspeccionListDto, type MedicionDto } from './inspectionsApi'
@@ -77,10 +78,10 @@ export function InspectionPage({ session }: { session: AuthSession }) {
 
   if (viviendaQuery.isPending) return <LoadingState message="Cargando vivienda…" />
   if (viviendaQuery.isError || !viviendaQuery.data) {
-    return <Alert color="red" role="alert" title="No se pudo cargar la vivienda">
+    return <TimedAlert title="No se pudo cargar la vivienda" resetKey={viviendaQuery.errorUpdatedAt}>
       {viviendaQuery.error ? errorMessage(viviendaQuery.error) : 'La vivienda solicitada no existe.'}
       <Button component={Link} to="/obras" variant="default" mt="md">Volver a obras</Button>
-    </Alert>
+    </TimedAlert>
   }
 
   const vivienda = viviendaQuery.data
@@ -97,7 +98,7 @@ export function InspectionPage({ session }: { session: AuthSession }) {
         <Badge color={vivienda.estado === 'Activa' ? 'teal' : 'gray'} variant="light">{vivienda.estado}</Badge>
       </div>
 
-      {actionError && <Alert color="red" role="alert" withCloseButton onClose={() => setActionError(null)} mb="md">{actionError}</Alert>}
+      {actionError && <TimedAlert mb="md">{actionError}</TimedAlert>}
 
       <div className="inspection-layout">
         <aside className="inspection-history-panel" aria-label="Historial de inspecciones">
@@ -109,7 +110,7 @@ export function InspectionPage({ session }: { session: AuthSession }) {
               onClick={() => createMutation.mutate()}>Iniciar inspección</Button>
           </div>}
           {historyQuery.isPending ? <LoadingState message="Cargando historial…" /> : historyQuery.isError ? (
-            <Alert color="red" role="alert">{errorMessage(historyQuery.error)}</Alert>
+            <TimedAlert resetKey={historyQuery.errorUpdatedAt}>{errorMessage(historyQuery.error)}</TimedAlert>
           ) : historyQuery.data.length === 0 ? (
             <Text className="portal-empty-note" c="dimmed">Todavía no hay inspecciones.</Text>
           ) : (
@@ -127,7 +128,7 @@ export function InspectionPage({ session }: { session: AuthSession }) {
               <Text c="dimmed" mt="xs">Los puntos obligatorios dependen de la versión normativa vigente en la fecha elegida.</Text>
             </Paper>
           ) : inspectionQuery.isPending ? <LoadingState message="Cargando mediciones…" /> : inspectionQuery.isError ? (
-            <Alert color="red" role="alert">{errorMessage(inspectionQuery.error)}</Alert>
+            <TimedAlert resetKey={inspectionQuery.errorUpdatedAt}>{errorMessage(inspectionQuery.error)}</TimedAlert>
           ) : inspectionQuery.data ? (
             <InspectionDetails inspection={inspectionQuery.data} canRecord={canRecord}
               showAudit={showAudit} audit={auditQuery.data ?? []} auditLoading={auditQuery.isPending}

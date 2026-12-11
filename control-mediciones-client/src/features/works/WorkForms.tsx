@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Alert, Button, Group, Loader, Modal, Select, Stack, Text, TextInput, Textarea } from '@mantine/core'
+import { Button, Group, Loader, Modal, Select, Stack, Text, TextInput, Textarea } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { Controller, useFieldArray, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { ApiError } from '../../lib/api'
+import { TimedAlert } from '../notifications/TimedAlert'
 import type { ManoDto, PortalDto, ViviendaDto } from './types'
 import { normativaApi } from '../normativa/normativaApi'
 import { worksApi } from './worksApi'
@@ -199,7 +200,9 @@ export function HabitacionesFormModal({ opened, viviendaId, viviendaName, onClos
       {roomsQuery.isPending || typesQuery.isPending ? (
         <div className="works-loading"><Loader color="teal" /><Text c="dimmed">Cargando habitaciones…</Text></div>
       ) : roomsQuery.isError || typesQuery.isError ? (
-        <Alert color="red" role="alert" title="No se pudieron cargar los datos">{roomsError(roomsQuery.error ?? typesQuery.error)}</Alert>
+        <TimedAlert title="No se pudieron cargar los datos" resetKey={roomsQuery.errorUpdatedAt || typesQuery.errorUpdatedAt}>
+          {roomsError(roomsQuery.error ?? typesQuery.error)}
+        </TimedAlert>
       ) : (
         <form onSubmit={submit} noValidate>
           <Stack gap="sm">

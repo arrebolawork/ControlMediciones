@@ -1,10 +1,11 @@
-import { Alert, Button, Loader, MultiSelect, Paper, Select, SimpleGrid, Text, TextInput, Title } from '@mantine/core'
+import { Button, Loader, MultiSelect, Paper, Select, SimpleGrid, Text, TextInput, Title } from '@mantine/core'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { reportingApi, type AnalyticsFilter, type ResultGroupDto, type WorkComparisonDto } from './reportingApi'
 import { worksApi } from '../works/worksApi'
 import { ApiError } from '../../lib/api'
 import { reportingStart, reportingToday } from './dateRange'
+import { TimedAlert } from '../notifications/TimedAlert'
 
 export function AnalyticsPage() {
   const [desde, setDesde] = useState(reportingStart)
@@ -72,12 +73,14 @@ export function AnalyticsPage() {
             data={portalesQuery.data?.map(portal => ({ value: portal.id, label: portal.nombre })) ?? []}
             value={portalId || null} onChange={value => setPortalId(value ?? '')} />}
         </div>
-        {worksQuery.isError && <Text size="xs" c="red" mt="xs">No se pudo cargar el selector de obras: {errorMessage(worksQuery.error)}</Text>}
+        {worksQuery.isError && <TimedAlert mt="xs" resetKey={worksQuery.errorUpdatedAt}>
+          No se pudo cargar el selector de obras: {errorMessage(worksQuery.error)}
+        </TimedAlert>}
         {obraId && portalesQuery.data && <Text size="xs" c="dimmed" mt="xs">Portales disponibles: {portalesQuery.data.map(portal => portal.nombre).join(', ') || 'ninguno'}</Text>}
       </Paper>
 
       {analyticsQuery.isPending ? <LoadingState message="Calculando estadísticas…" /> : analyticsQuery.isError ? (
-        <Alert color="red" role="alert" title="No se pudo calcular la analítica">{errorMessage(analyticsQuery.error)}</Alert>
+        <TimedAlert title="No se pudo calcular la analítica" resetKey={analyticsQuery.errorUpdatedAt}>{errorMessage(analyticsQuery.error)}</TimedAlert>
       ) : (
         <>
           <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm" className="dashboard-kpis">
@@ -112,7 +115,7 @@ export function AnalyticsPage() {
           <Button size="xs" disabled={comparisonIds.length < 2 || comparisonIds.length > 5}
             loading={compareMutation.isPending} onClick={() => compareMutation.mutate()}>Comparar</Button>
         </div>
-        {compareMutation.isError && <Alert color="red" role="alert" mt="sm">{errorMessage(compareMutation.error)}</Alert>}
+        {compareMutation.isError && <TimedAlert mt="sm" resetKey={compareMutation.submittedAt}>{errorMessage(compareMutation.error)}</TimedAlert>}
         {compareMutation.data && <div className="comparison-grid">
           {compareMutation.data.map(work => <ComparisonCard key={work.obraId} work={work} />)}
         </div>}

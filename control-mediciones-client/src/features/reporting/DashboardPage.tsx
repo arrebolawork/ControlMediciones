@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { ApiError, type AuthSession } from '../../lib/api'
 import { reportingStart, reportingToday } from './dateRange'
 import { reportingApi, type ResultGroupDto } from './reportingApi'
+import { TimedAlert } from '../notifications/TimedAlert'
 
 export function DashboardPage({ session }: { session: AuthSession }) {
   const dashboardQuery = useQuery({
@@ -27,10 +28,10 @@ export function DashboardPage({ session }: { session: AuthSession }) {
       </div>
 
       {dashboardQuery.isPending ? <LoadingState message="Cargando resumen…" /> : dashboardQuery.isError ? (
-        <Alert color="red" role="alert" title="No se pudo cargar el dashboard">
+        <TimedAlert title="No se pudo cargar el dashboard" resetKey={dashboardQuery.errorUpdatedAt}>
           {errorMessage(dashboardQuery.error)}
           <Button size="xs" variant="subtle" mt="xs" onClick={() => void dashboardQuery.refetch()}>Reintentar</Button>
-        </Alert>
+        </TimedAlert>
       ) : (
         <>
           {dashboardQuery.data.obrasVencidas > 0 && <Alert color="red" title="Obras fuera de plazo" mb="md">
@@ -72,7 +73,7 @@ export function DashboardPage({ session }: { session: AuthSession }) {
                 <div><Title order={2}>Inspecciones recientes</Title><Text size="xs" c="dimmed">Últimos 14 días</Text></div>
               </div>
               {analyticsQuery.isPending ? <LoadingState message="Cargando estadísticas…" /> : analyticsQuery.isError ? (
-                <Alert color="red" role="alert">{errorMessage(analyticsQuery.error)}</Alert>
+                <TimedAlert resetKey={analyticsQuery.errorUpdatedAt}>{errorMessage(analyticsQuery.error)}</TimedAlert>
               ) : analyticsQuery.data.porFecha.length === 0 ? (
                 <Text c="dimmed" size="sm" mt="md">No hay inspecciones en este periodo.</Text>
               ) : (

@@ -1,10 +1,11 @@
-import { Alert, Badge, Button, Group, Loader, Modal, Pagination, Paper, Select, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Badge, Button, Group, Loader, Modal, Pagination, Paper, Select, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError, type AuthSession } from '../../lib/api'
 import { useFeedback } from '../notifications/useFeedback'
+import { TimedAlert } from '../notifications/TimedAlert'
 import type { EstadoObra, ObraDto } from './types'
 import { ObraFormModal } from './ObraFormModal'
 import { worksApi, type ObraInput, type ObraUpdateInput } from './worksApi'
@@ -100,7 +101,7 @@ export function WorksPage({ session }: { session: AuthSession }) {
         {canManage && <Button onClick={openCreateForm}>Nueva obra</Button>}
       </div>
 
-      {actionError && <Alert color="red" role="alert" mb="md" onClose={() => setActionError(null)} withCloseButton>{actionError}</Alert>}
+      {actionError && <TimedAlert mb="md">{actionError}</TimedAlert>}
 
       <Paper className="works-filter-panel" radius="md" p="md" withBorder>
         <div className="works-filters">
@@ -116,11 +117,10 @@ export function WorksPage({ session }: { session: AuthSession }) {
       {obrasQuery.isPending ? (
         <div className="works-loading" aria-live="polite"><Loader color="teal" /><Text c="dimmed">Cargando obras…</Text></div>
       ) : obrasQuery.isError ? (
-        <Alert color="red" role="alert" title="No se pudieron cargar las obras"
-          withCloseButton onClose={() => void obrasQuery.refetch()}>
+        <TimedAlert title="No se pudieron cargar las obras" resetKey={obrasQuery.errorUpdatedAt}>
           {getErrorMessage(obrasQuery.error)}
           <Button variant="subtle" size="xs" mt="xs" onClick={() => void obrasQuery.refetch()}>Reintentar</Button>
-        </Alert>
+        </TimedAlert>
       ) : obrasQuery.data.items.length === 0 ? (
         <Paper className="works-empty-state" radius="md" p="xl" withBorder>
           <Text className="empty-mark" aria-hidden="true">OB</Text>

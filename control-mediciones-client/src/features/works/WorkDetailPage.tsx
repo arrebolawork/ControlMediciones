@@ -1,9 +1,10 @@
-import { Alert, Badge, Button, Group, Loader, Modal, Pagination, Paper, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Badge, Button, Group, Loader, Modal, Pagination, Paper, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError, type AuthSession } from '../../lib/api'
+import { TimedAlert } from '../notifications/TimedAlert'
 import { useFeedback } from '../notifications/useFeedback'
 import { reportingApi } from '../reporting/reportingApi'
 import { ObraFormModal } from './ObraFormModal'
@@ -70,11 +71,11 @@ export function WorkDetailPage({ session }: { session: AuthSession }) {
   }
 
   if (obraQuery.isError || !obraQuery.data) {
-    return <Alert color="red" role="alert" title="No se pudo cargar la obra">
+    return <TimedAlert title="No se pudo cargar la obra" resetKey={obraQuery.errorUpdatedAt}>
       {obraQuery.error ? errorMessage(obraQuery.error) : 'La obra solicitada no existe.'}
       <Group mt="md"><Button component={Link} to="/obras" variant="default">Volver a obras</Button>
         <Button variant="subtle" onClick={() => void obraQuery.refetch()}>Reintentar</Button></Group>
-    </Alert>
+    </TimedAlert>
   }
 
   const obra = obraQuery.data
@@ -109,9 +110,9 @@ export function WorkDetailPage({ session }: { session: AuthSession }) {
         </Paper>
       </div>
 
-      {portalStatisticsQuery.isError && <Alert color="red" role="alert" mb="md">
+      {portalStatisticsQuery.isError && <TimedAlert mb="md" resetKey={portalStatisticsQuery.errorUpdatedAt}>
         No se pudieron cargar las estadísticas por portal: {errorMessage(portalStatisticsQuery.error)}
-      </Alert>}
+      </TimedAlert>}
       {portalStatisticsQuery.data && portalStatisticsQuery.data.length > 0 && (
         <section className="portal-statistics-section" aria-labelledby="portal-statistics-title">
           <div className="residential-section-heading"><div>
@@ -141,14 +142,14 @@ export function WorkDetailPage({ session }: { session: AuthSession }) {
         {canManage && <Button onClick={() => setPortalFormOpened(true)}>Añadir portal</Button>}
       </div>
 
-      {actionError && <Alert color="red" role="alert" mb="md" withCloseButton onClose={() => setActionError(null)}>{actionError}</Alert>}
+      {actionError && <TimedAlert mb="md">{actionError}</TimedAlert>}
       {portalesQuery.isPending ? (
         <LoadingState message="Cargando portales…" />
       ) : portalesQuery.isError ? (
-        <Alert color="red" role="alert" title="No se pudieron cargar los portales">
+        <TimedAlert title="No se pudieron cargar los portales" resetKey={portalesQuery.errorUpdatedAt}>
           {errorMessage(portalesQuery.error)}
           <Button variant="subtle" size="xs" mt="xs" onClick={() => void portalesQuery.refetch()}>Reintentar</Button>
-        </Alert>
+        </TimedAlert>
       ) : portalesQuery.data.length === 0 ? (
         <Paper className="works-empty-state" radius="md" p="xl" withBorder>
           <Text className="empty-mark" aria-hidden="true">PT</Text>
@@ -316,7 +317,7 @@ function PortalCard({ portal, obraId, canManage, onError, onChanged }: {
             {canManage && <Button size="xs" onClick={() => { setEditingMano(null); setManoFormOpened(true) }}>Añadir mano</Button>}
           </div>
           {manosQuery.isPending ? <LoadingState message="Cargando manos…" /> : manosQuery.isError ? (
-            <Alert color="red" role="alert">{errorMessage(manosQuery.error)}</Alert>
+            <TimedAlert resetKey={manosQuery.errorUpdatedAt}>{errorMessage(manosQuery.error)}</TimedAlert>
           ) : manosQuery.data.length === 0 ? (
             <Text className="portal-empty-note" c="dimmed">Este portal aún no tiene manos.</Text>
           ) : (
@@ -340,7 +341,7 @@ function PortalCard({ portal, obraId, canManage, onError, onChanged }: {
               onChange={event => { setSearch(event.currentTarget.value); setPage(1) }} />
           </div>
           {viviendasQuery.isPending ? <LoadingState message="Cargando viviendas…" /> : viviendasQuery.isError ? (
-            <Alert color="red" role="alert">{errorMessage(viviendasQuery.error)}</Alert>
+            <TimedAlert resetKey={viviendasQuery.errorUpdatedAt}>{errorMessage(viviendasQuery.error)}</TimedAlert>
           ) : viviendasQuery.data.items.length === 0 ? (
             <Text className="portal-empty-note" c="dimmed">No hay viviendas que coincidan con esta búsqueda.</Text>
           ) : (

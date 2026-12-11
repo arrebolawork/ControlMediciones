@@ -1,4 +1,4 @@
-import { Alert, Button, Loader, MantineProvider, Paper, Text, Title } from '@mantine/core'
+import { Button, Loader, MantineProvider, Paper, Text, Title } from '@mantine/core'
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { lazy, Suspense, useState } from 'react'
 import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
@@ -6,6 +6,7 @@ import './App.css'
 import { ApiError, apiRequest, type AuthSession } from './lib/api'
 import { NotificationCenter } from './features/notifications/NotificationCenter'
 import { FeedbackProvider } from './features/notifications/FeedbackProvider'
+import { TimedAlert } from './features/notifications/TimedAlert'
 
 const LoginPage = lazy(() => import('./pages/LoginPage').then(module => ({ default: module.LoginPage })))
 const ChangePasswordPage = lazy(() => import('./pages/ChangePasswordPage').then(module => ({ default: module.ChangePasswordPage })))
@@ -103,11 +104,19 @@ function ApplicationLayout({ session }: { session: AuthSession }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const finishLogout = async () => {
+    await queryClient.cancelQueries()
+    queryClient.removeQueries({ predicate: query => query.queryKey[0] !== 'session' })
+    queryClient.setQueryData(['session'], null)
+    navigate('/login', { replace: true })
+  }
   const logoutMutation = useMutation({
     mutationFn: () => apiRequest<void>('/api/auth/logout', { method: 'POST' }),
-    onSuccess: () => {
-      queryClient.setQueryData(['session'], null)
-      navigate('/login', { replace: true })
+    onSuccess: finishLogout,
+    onError: error => {
+      if (error instanceof ApiError && error.status === 401) {
+        void finishLogout()
+      }
     },
   })
 
@@ -179,7 +188,7 @@ function ApplicationLayout({ session }: { session: AuthSession }) {
         </header>
 
         <main className="page-content">
-          {logoutMutation.isError && <Alert color="red" role="alert" mb="md">No se pudo cerrar la sesión. Inténtalo de nuevo.</Alert>}
+          {logoutMutation.isError && <TimedAlert mb="md">No se pudo cerrar la sesión. Inténtalo de nuevo.</TimedAlert>}
           <Outlet />
         </main>
       </div>

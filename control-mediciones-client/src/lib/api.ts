@@ -49,6 +49,10 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
     throw new ApiError('No se pudo conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo.', 0)
   }
 
+  if (response.ok && ['/api/auth/login', '/api/auth/logout', '/api/auth/change-password'].includes(path)) {
+    csrfToken = null
+  }
+
   if (response.status === 204) {
     return undefined as T
   }

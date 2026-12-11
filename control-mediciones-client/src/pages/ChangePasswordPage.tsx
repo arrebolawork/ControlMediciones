@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
+import { TimedAlert } from '../features/notifications/TimedAlert'
 import { apiRequest } from '../lib/api'
 
 const changePasswordSchema = z.object({
@@ -55,11 +56,11 @@ export function ChangePasswordPage() {
         <Stack gap="md">
           {success && <Alert color="green" role="status">La contraseña se cambió correctamente.</Alert>}
           {changePasswordMutation.isError && (
-            <Alert color="red" role="alert">
+            <TimedAlert>
               {changePasswordMutation.error instanceof Error
                 ? changePasswordMutation.error.message
                 : 'No se pudo cambiar la contraseña. Comprueba la contraseña actual e inténtalo de nuevo.'}
-            </Alert>
+            </TimedAlert>
           )}
 
           <form onSubmit={onSubmit} noValidate>

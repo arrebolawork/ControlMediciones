@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Alert, Button, Checkbox, Paper, PasswordInput, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Button, Checkbox, Paper, PasswordInput, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { ApiError, apiRequest, type AuthSession } from '../lib/api'
+import { TimedAlert } from '../features/notifications/TimedAlert'
 
 const loginSchema = z.object({
   email: z.string().email('Introduce un correo electrónico válido.'),
@@ -61,7 +62,7 @@ export function LoginPage() {
             <Text c="dimmed" size="sm" mt="xs">Accede para consultar y gestionar las obras.</Text>
           </div>
 
-          {formError && <Alert color="red" role="alert" title="No se pudo acceder">{formError}</Alert>}
+          {formError && <TimedAlert title="No se pudo acceder">{formError}</TimedAlert>}
 
           <form onSubmit={onSubmit} noValidate>
             <Stack gap="md">

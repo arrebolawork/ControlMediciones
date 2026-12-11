@@ -1,8 +1,9 @@
-import { Alert, Badge, Button, Checkbox, Group, Loader, Modal, Paper, Stack, Text } from '@mantine/core'
+import { Badge, Button, Checkbox, Group, Loader, Modal, Paper, Stack, Text } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../../lib/api'
+import { TimedAlert } from './TimedAlert'
 import { notificationsApi } from './notificationsApi'
 
 export function NotificationCenter() {
@@ -45,7 +46,7 @@ export function NotificationCenter() {
       </Button>
       <Modal opened={opened} onClose={() => setOpened(false)} title="Centro de notificaciones" size="lg" centered>
         <Stack gap="sm">
-          {markReadMutation.isError && <Alert color="red" role="alert">{errorMessage(markReadMutation.error)}</Alert>}
+          {markReadMutation.isError && <TimedAlert resetKey={markReadMutation.submittedAt}>{errorMessage(markReadMutation.error)}</TimedAlert>}
           <Group justify="space-between" wrap="wrap">
             <Text size="sm" c="dimmed">{unreadCount} sin leer</Text>
             <Checkbox label="Solo sin leer" checked={unreadOnly} onChange={event => setUnreadOnly(event.currentTarget.checked)} />
@@ -53,7 +54,9 @@ export function NotificationCenter() {
           {notificationsQuery.isPending ? (
             <div className="notification-loading" aria-live="polite"><Loader color="teal" /><Text c="dimmed">Cargando avisos…</Text></div>
           ) : notificationsQuery.isError ? (
-            <Alert color="red" role="alert" title="No se pudieron cargar las notificaciones">{errorMessage(notificationsQuery.error)}</Alert>
+            <TimedAlert title="No se pudieron cargar las notificaciones" resetKey={notificationsQuery.errorUpdatedAt}>
+              {errorMessage(notificationsQuery.error)}
+            </TimedAlert>
           ) : notificationsQuery.data.length === 0 ? (
             <Paper className="notification-empty" radius="md" p="lg" withBorder>
               <Text fw={600}>No hay avisos</Text>

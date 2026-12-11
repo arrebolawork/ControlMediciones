@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Alert, Badge, Button, Group, Loader, Modal, Paper, PasswordInput, Select, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Badge, Button, Group, Loader, Modal, Paper, PasswordInput, Select, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import { useFeedback } from '../notifications/useFeedback'
+import { TimedAlert } from '../notifications/TimedAlert'
 import { usersApi, type CreateUserInput, type ManagedUserRole } from './usersApi'
 
 const roleOptions: { value: ManagedUserRole; label: string }[] = [
@@ -82,8 +83,8 @@ export function UsersPage() {
         <Button onClick={openForm}>Nuevo usuario</Button>
       </div>
 
-      {actionError && <Alert color="red" role="alert" withCloseButton onClose={() => setActionError(null)} mb="md">{actionError}</Alert>}
-      {usersQuery.isError && <Alert color="red" role="alert" mb="md">No se pudo cargar la lista de usuarios.</Alert>}
+      {actionError && <TimedAlert mb="md">{actionError}</TimedAlert>}
+      {usersQuery.isError && <TimedAlert resetKey={usersQuery.errorUpdatedAt} mb="md">No se pudo cargar la lista de usuarios.</TimedAlert>}
 
       {usersQuery.isError ? null : usersQuery.isPending ? (
         <Group justify="center" py="xl"><Loader aria-label="Cargando usuarios" /></Group>

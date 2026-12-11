@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Alert, Badge, Button, Checkbox, Group, Loader, Modal, Paper, Select, Stack, Tabs, Text, TextInput, Title } from '@mantine/core'
+import { Badge, Button, Checkbox, Group, Loader, Modal, Paper, Select, Stack, Tabs, Text, TextInput, Title } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { ApiError, type AuthSession } from '../../lib/api'
+import { TimedAlert } from '../notifications/TimedAlert'
 import { useFeedback } from '../notifications/useFeedback'
 import type { PuntoMedicionDto, ReglaNormativaDto, TipoHabitacionDto, TipoPuntoMedicion, VersionNormativaDto, VersionRuleInput } from './normativaApi'
 import { normativaApi } from './normativaApi'
@@ -98,7 +99,7 @@ export function NormativaPage({ session }: { session: AuthSession }) {
           <Text c="dimmed" mt="xs">Versiona mínimos y unidades; las inspecciones guardan el criterio aplicado.</Text>
         </div>
       </div>
-      {actionError && <Alert color="red" role="alert" withCloseButton onClose={() => setActionError(null)} mb="md">{actionError}</Alert>}
+      {actionError && <TimedAlert mb="md">{actionError}</TimedAlert>}
       <Tabs value={tab} onChange={setTab} keepMounted={false}>
         <Tabs.List className="normativa-tabs">
           <Tabs.Tab value="versiones">Versiones</Tabs.Tab>
@@ -112,7 +113,7 @@ export function NormativaPage({ session }: { session: AuthSession }) {
             {canManage && <Button onClick={() => setVersionForm(null)}>Nueva versión</Button>}
           </div>
           {versionesQuery.isPending ? <LoadingState /> : versionesQuery.isError ? (
-            <Alert color="red" role="alert">{errorMessage(versionesQuery.error)}</Alert>
+            <TimedAlert resetKey={versionesQuery.errorUpdatedAt}>{errorMessage(versionesQuery.error)}</TimedAlert>
           ) : versionesQuery.data.length === 0 ? (
             <EmptyState title="No hay versiones normativas" detail="Crea un borrador y añade reglas para activarlo." />
           ) : (
@@ -135,7 +136,7 @@ export function NormativaPage({ session }: { session: AuthSession }) {
             {canManage && <Button onClick={() => setPuntoForm(null)}>Nuevo punto</Button>}
           </div>
           {puntosQuery.isPending ? <LoadingState /> : puntosQuery.isError ? (
-            <Alert color="red" role="alert">{errorMessage(puntosQuery.error)}</Alert>
+            <TimedAlert resetKey={puntosQuery.errorUpdatedAt}>{errorMessage(puntosQuery.error)}</TimedAlert>
           ) : puntosQuery.data.length === 0 ? (
             <EmptyState title="No hay puntos configurados" detail="Añade los puntos que se medirán en las inspecciones." />
           ) : (
@@ -161,7 +162,7 @@ export function NormativaPage({ session }: { session: AuthSession }) {
             {canManage && <Button onClick={() => setTipoHabitacionForm(null)}>Nuevo tipo</Button>}
           </div>
           {tiposQuery.isPending ? <LoadingState /> : tiposQuery.isError ? (
-            <Alert color="red" role="alert">{errorMessage(tiposQuery.error)}</Alert>
+            <TimedAlert resetKey={tiposQuery.errorUpdatedAt}>{errorMessage(tiposQuery.error)}</TimedAlert>
           ) : tiposQuery.data.length === 0 ? (
             <EmptyState title="No hay tipos de habitación" detail="Crea tipos como dormitorio, salón o baño para asociar puntos." />
           ) : (
@@ -232,7 +233,7 @@ function VersionCard({ version, canManage, onEdit, onAddRule, onEditRule, onActi
           <div><Title order={3}>Reglas de la versión</Title><Text size="xs" c="dimmed">Cada regla queda copiada en las nuevas inspecciones.</Text></div>
           {canManage && version.estado === 'Borrador' && <Button size="xs" onClick={onAddRule}>Añadir regla</Button>}
         </div>
-        {rulesQuery.isPending ? <LoadingState /> : rulesQuery.isError ? <Alert color="red">{errorMessage(rulesQuery.error)}</Alert> : rulesQuery.data.length === 0 ? (
+        {rulesQuery.isPending ? <LoadingState /> : rulesQuery.isError ? <TimedAlert resetKey={rulesQuery.errorUpdatedAt}>{errorMessage(rulesQuery.error)}</TimedAlert> : rulesQuery.data.length === 0 ? (
           <Text size="sm" c="dimmed">Esta versión todavía no tiene reglas.</Text>
         ) : (
           <div className="normativa-rules-list">
