@@ -98,7 +98,7 @@ export async function syncMeasurement(operation: QueuedMeasurement): Promise<Syn
   })
   await saveCookies(response)
 
-  if (response.status === 409) {
+  if (response.status === 404 || response.status === 409) {
     return parseJson<SyncMeasurementResponse>(response)
   }
 

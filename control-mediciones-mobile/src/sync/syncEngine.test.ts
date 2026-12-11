@@ -68,6 +68,21 @@ describe('processSyncQueue', () => {
     expect(result.pausedForNetwork).toBe(true)
     expect(result.applied).toBe(0)
   })
+
+  it('reports server authorization errors instead of treating them as offline', async () => {
+    const store: SyncQueueStore = {
+      getPendingSyncOperations: async () => [queuedOperation('operation-1', 'inspection-1')],
+      markSyncConflict: async () => undefined,
+      reconcileSynchronizedOperation: async () => undefined,
+    }
+    const send = async () => { throw Object.assign(new Error('No autorizado.'), { status: 401 }) }
+
+    const result = await processSyncQueue(store, send)
+
+    expect(result.pausedForNetwork).toBe(false)
+    expect(result.errorStatus).toBe(401)
+    expect(result.error).toBe('No autorizado.')
+  })
 })
 
 function queuedOperation(operationId: string, inspectionId: string): QueuedMeasurement {

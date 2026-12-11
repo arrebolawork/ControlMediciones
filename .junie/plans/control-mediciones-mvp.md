@@ -139,7 +139,7 @@ Los técnicos pueden registrar inspecciones sin conexión, sincronizarlas de for
 - Añadir fotografías y firmas digitales asociadas a inspecciones, con almacenamiento protegido y control de permisos.
 - Probar sincronización repetible, recuperación de conexión, duplicados, conflictos, adjuntos y firmas; documentar en el `README.md` únicamente las capacidades verificadas.
 
-### * Step 7: Completar integraciones y operación de producción
+### ! Step 7: Completar integraciones y operación de producción
 Las integraciones externas y el despliegue quedan aislados, configurables, observables y recuperables.
 - Implementar la integración empresarial indicada en el README mediante adaptadores/contratos backend, con autorización, trazabilidad y pruebas de integración sin acoplar el dominio a un proveedor.
 - Completar configuración Development/Production, contenedores, migraciones Code First, despliegue Azure, HTTPS/dominio, logs y monitorización.
