@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { ApiError, type AuthSession } from '../../lib/api'
+import { useFeedback } from '../notifications/useFeedback'
 import type { PuntoMedicionDto, ReglaNormativaDto, TipoHabitacionDto, TipoPuntoMedicion, VersionNormativaDto, VersionRuleInput } from './normativaApi'
 import { normativaApi } from './normativaApi'
 
@@ -16,6 +17,7 @@ export function NormativaPage({ session }: { session: AuthSession }) {
   const [versionForm, setVersionForm] = useState<VersionNormativaDto | null | false>(false)
   const [reglaForm, setReglaForm] = useState<{ versionId: string; regla: ReglaNormativaDto | null } | false>(false)
   const queryClient = useQueryClient()
+  const notify = useFeedback()
   const canManage = session.roles.includes('Administrador') || session.roles.includes('Supervisor')
 
   const tiposQuery = useQuery({ queryKey: ['tipos-habitacion'], queryFn: normativaApi.listTiposHabitacion })
@@ -29,6 +31,7 @@ export function NormativaPage({ session }: { session: AuthSession }) {
       await queryClient.invalidateQueries({ queryKey: ['tipos-habitacion'] })
       setTipoHabitacionForm(false)
       setActionError(null)
+      notify('Tipo de habitación guardado.', 'success')
     },
     onError: error => setActionError(errorMessage(error)),
   })
@@ -40,6 +43,7 @@ export function NormativaPage({ session }: { session: AuthSession }) {
       await queryClient.invalidateQueries({ queryKey: ['puntos-medicion'] })
       setPuntoForm(false)
       setActionError(null)
+      notify('Punto de medición guardado.', 'success')
     },
     onError: error => setActionError(errorMessage(error)),
   })
@@ -53,6 +57,7 @@ export function NormativaPage({ session }: { session: AuthSession }) {
       await queryClient.invalidateQueries({ queryKey: ['versiones-normativa'] })
       setVersionForm(false)
       setActionError(null)
+      notify('Versión normativa guardada.', 'success')
     },
     onError: error => setActionError(errorMessage(error)),
   })
@@ -69,6 +74,7 @@ export function NormativaPage({ session }: { session: AuthSession }) {
       ])
       setReglaForm(false)
       setActionError(null)
+      notify('Regla normativa guardada.', 'success')
     },
     onError: error => setActionError(errorMessage(error)),
   })
@@ -78,6 +84,7 @@ export function NormativaPage({ session }: { session: AuthSession }) {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['versiones-normativa'] })
       setActionError(null)
+      notify('Estado de versión normativa actualizado.', 'success')
     },
     onError: error => setActionError(errorMessage(error)),
   })

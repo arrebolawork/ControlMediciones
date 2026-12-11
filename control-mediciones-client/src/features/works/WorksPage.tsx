@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError, type AuthSession } from '../../lib/api'
+import { useFeedback } from '../notifications/useFeedback'
 import type { EstadoObra, ObraDto } from './types'
 import { ObraFormModal } from './ObraFormModal'
 import { worksApi, type ObraInput, type ObraUpdateInput } from './worksApi'
@@ -33,6 +34,7 @@ export function WorksPage({ session }: { session: AuthSession }) {
   const [actionError, setActionError] = useState<string | null>(null)
   const [debouncedSearch] = useDebouncedValue(search, 250)
   const queryClient = useQueryClient()
+  const notify = useFeedback()
   const canManage = session.roles.includes('Administrador') || session.roles.includes('Supervisor')
   const pageSize = 12
 
@@ -56,6 +58,7 @@ export function WorksPage({ session }: { session: AuthSession }) {
       setFormOpened(false)
       setEditingObra(null)
       setActionError(null)
+      notify('Obra guardada correctamente.', 'success')
     },
     onError: (error) => setActionError(getErrorMessage(error)),
   })
@@ -66,6 +69,7 @@ export function WorksPage({ session }: { session: AuthSession }) {
       await queryClient.invalidateQueries({ queryKey: ['obras'] })
       setDeletingObra(null)
       setActionError(null)
+      notify('Obra eliminada.', 'success')
     },
     onError: (error) => {
       setDeletingObra(null)

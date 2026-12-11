@@ -6,12 +6,14 @@ import { useForm } from 'react-hook-form'
 import { Link, useParams } from 'react-router-dom'
 import { z } from 'zod'
 import { ApiError, type AuthSession } from '../../lib/api'
+import { useFeedback } from '../notifications/useFeedback'
 import { worksApi } from '../works/worksApi'
 import { inspectionsApi, type EstadoInspeccion, type InspeccionDto, type InspeccionListDto, type MedicionDto } from './inspectionsApi'
 
 export function InspectionPage({ session }: { session: AuthSession }) {
   const { viviendaId = '' } = useParams()
   const queryClient = useQueryClient()
+  const notify = useFeedback()
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [fecha, setFecha] = useState(() => new Date().toISOString().slice(0, 10))
   const [showAudit, setShowAudit] = useState(false)
@@ -48,6 +50,7 @@ export function InspectionPage({ session }: { session: AuthSession }) {
       setSelectedId(inspection.id)
       setShowAudit(false)
       setActionError(null)
+      notify('Inspección iniciada.', 'success')
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['inspecciones', viviendaId] }),
         queryClient.invalidateQueries({ queryKey: ['vivienda', viviendaId] }),
@@ -67,6 +70,7 @@ export function InspectionPage({ session }: { session: AuthSession }) {
       ])
       setShowAudit(false)
       setActionError(null)
+      notify('Medición guardada.', 'success')
     },
     onError: error => setActionError(errorMessage(error)),
   })

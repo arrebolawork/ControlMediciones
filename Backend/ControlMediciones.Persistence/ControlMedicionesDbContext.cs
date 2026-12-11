@@ -32,6 +32,8 @@ public sealed class ControlMedicionesDbContext(DbContextOptions<ControlMedicione
 
     public DbSet<AuditEntry> Auditoria => Set<AuditEntry>();
 
+    public DbSet<Notificacion> Notificaciones => Set<Notificacion>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);

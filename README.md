@@ -177,7 +177,7 @@ Tareas:
 - [x] Crear endpoints REST.
 - [x] Crear listado de portales por obra.
 - [x] Crear formulario de alta y modificación.
-- [ ] Implementar estadísticas de cada portal.
+- [x] Implementar estadísticas de cada portal.
 
 ## 4.3. Manos / Escaleras
 
@@ -243,7 +243,7 @@ Tareas:
 - [x] Crear listado de viviendas.
 - [x] Crear formulario de alta y modificación.
 - [x] Implementar filtros por planta, puerta y estado.
-- [ ] Implementar estadísticas de viviendas por portal.
+- [x] Implementar estadísticas de viviendas por portal.
 
 ## 4.5. Habitaciones
 
@@ -387,39 +387,39 @@ Tareas:
 
 ## 5.1. Dashboard
 
-- [ ] Crear dashboard principal.
-- [ ] Mostrar número de obras activas.
-- [ ] Mostrar número de obras finalizadas.
-- [ ] Mostrar viviendas pendientes.
-- [ ] Mostrar viviendas con mediciones favorables.
-- [ ] Mostrar viviendas con mediciones desfavorables.
-- [ ] Mostrar inspecciones incompletas.
-- [ ] Mostrar próximas fechas límite.
-- [ ] Mostrar obras próximas a finalizar.
-- [ ] Crear gráficos de seguimiento.
+- [x] Crear dashboard principal.
+- [x] Mostrar número de obras activas.
+- [x] Mostrar número de obras finalizadas.
+- [x] Mostrar viviendas pendientes.
+- [x] Mostrar viviendas con mediciones favorables.
+- [x] Mostrar viviendas con mediciones desfavorables.
+- [x] Mostrar inspecciones incompletas.
+- [x] Mostrar próximas fechas límite.
+- [x] Mostrar obras próximas a finalizar.
+- [x] Crear gráficos de seguimiento.
 
 ## 5.2. Estadísticas y seguimiento
 
-- [ ] Calcular viviendas totales por obra.
-- [ ] Calcular viviendas totales por portal.
-- [ ] Calcular viviendas pendientes de inspección.
-- [ ] Calcular viviendas con resultado favorable.
-- [ ] Calcular viviendas con resultado desfavorable.
-- [ ] Calcular viviendas con inspección incompleta.
-- [ ] Consultar resultados por fecha.
-- [ ] Consultar resultados por técnico.
-- [ ] Consultar resultados por normativa.
+- [x] Calcular viviendas totales por obra.
+- [x] Calcular viviendas totales por portal.
+- [x] Calcular viviendas pendientes de inspección.
+- [x] Calcular viviendas con resultado favorable.
+- [x] Calcular viviendas con resultado desfavorable.
+- [x] Calcular viviendas con inspección incompleta.
+- [x] Consultar resultados por fecha.
+- [x] Consultar resultados por técnico.
+- [x] Consultar resultados por normativa.
 
 ## 5.3. Alertas y notificaciones
 
-- [ ] Implementar sistema de notificaciones frontend.
-- [ ] Mostrar mensajes de operaciones satisfactorias.
-- [ ] Mostrar mensajes de error.
-- [ ] Mostrar mensajes de validación.
-- [ ] Mostrar avisos de viviendas con resultados desfavorables.
-- [ ] Mostrar avisos de obras próximas a su fecha límite.
-- [ ] Mostrar avisos de obras fuera de plazo.
-- [ ] Crear centro de notificaciones.
+- [x] Implementar sistema de notificaciones frontend.
+- [x] Mostrar mensajes de operaciones satisfactorias.
+- [x] Mostrar mensajes de error.
+- [x] Mostrar mensajes de validación.
+- [x] Mostrar avisos de viviendas con resultados desfavorables.
+- [x] Mostrar avisos de obras próximas a su fecha límite.
+- [x] Mostrar avisos de obras fuera de plazo.
+- [x] Crear centro de notificaciones persistentes.
 - [ ] Evaluar notificaciones por correo electrónico.
 
 ## 5.4. Historial y auditoría
@@ -471,7 +471,7 @@ Tareas:
 - [x] Crear sistema de navegación.
 - [x] Crear diseño responsive.
 - [x] Crear componentes reutilizables.
-- [ ] Crear sistema de notificaciones.
+- [x] Crear sistema de notificaciones.
 - [ ] Crear componentes de tablas.
 - [x] Crear componentes de formularios.
 - [x] Crear estados de carga y error (sesión y acceso).
@@ -479,7 +479,7 @@ Tareas:
 ## 7.2. Páginas
 
 - [x] Login.
-- [ ] Dashboard.
+- [x] Dashboard.
 - [x] Listado de obras.
 - [x] Alta de obra.
 - [x] Detalle de obra.
@@ -492,7 +492,7 @@ Tareas:
 - [x] Historial de mediciones.
 - [x] Administración de normativas.
 - [ ] Gestión de usuarios.
-- [ ] Centro de notificaciones.
+- [x] Centro de notificaciones.
 
 ## 7.3. Comunicación con backend
 
@@ -529,7 +529,7 @@ Tareas:
 - [x] Pruebas de formularios.
 - [ ] Pruebas de navegación.
 - [ ] Pruebas de autenticación.
-- [ ] Pruebas de notificaciones.
+- [x] Pruebas de notificaciones.
 - [ ] Pruebas de registro de mediciones.
 - [ ] Pruebas de visualización de resultados.
 
@@ -870,6 +870,53 @@ Se incorporaron catálogos de puntos y tipos de habitación, reglas con vigencia
 - No se aplicaron migraciones contra SQL Server real porque no hay una instancia ni cadena de conexión disponibles.
 - Las pruebas de rol del host usan autenticación de prueba por encabezado; falta validar el inicio/cierre real de Identity/cookies con SQL Server.
 - No se realizó comprobación visual en 360 px ni se pudieron construir/arrancar contenedores porque Docker no está instalado.
+
+---
+
+### Registro 007 - Dashboard, analítica y centro de notificaciones
+
+**Estado:** Parcial; dashboard, estadísticas, comparación y notificaciones están implementados, pero exportaciones y correo siguen pendientes.
+
+**Descripción:**
+
+Se incorporaron agregados de seguimiento con la última inspección por vivienda, comparaciones entre obras y notificaciones persistentes para alertas operativas.
+
+**Implementación:**
+
+- El dashboard diferencia viviendas sin inspección, últimas inspecciones incompletas, favorables y desfavorables; muestra plazos próximos/vencidos y gráficos por fecha.
+- Se añadieron estadísticas por portal, filtros de analítica por fecha/obra/portal/técnico/normativa y comparación de obras.
+- Las alertas persistentes se asignan por usuario/rol, se deduplican por clave y pueden marcarse como leídas; se generan para plazos e inspecciones desfavorables recientes.
+- Se añadieron avisos temporales de éxito/error y el centro de notificaciones en el layout web.
+
+**Archivos creados o modificados:**
+
+- `Backend/ControlMediciones.Domain/Notificacion.cs`.
+- `Backend/ControlMediciones.Application/Reporting/` y `Application/Notifications/`.
+- `Backend/ControlMediciones.Persistence/Repositories/ReportingRepository.cs`, `Repositories/NotificationRepository.cs` y sus configuraciones EF.
+- `Backend/ControlMediciones.Server/Endpoints/ReportingEndpoints.cs` y `NotificationEndpoints.cs`.
+- `control-mediciones-client/src/features/reporting/`, `src/features/notifications/`, `src/App.tsx` y `src/App.css`.
+- `Tests/ControlMediciones.IntegrationTests/ReportingRepositoryTests.cs` y `NotificationRepositoryTests.cs`.
+- `README.md`.
+
+**Pruebas realizadas:**
+
+- `dotnet test ControlMediciones.sln --no-restore`: 26 pruebas superadas (11 unitarias y 15 de integración).
+- `npm --prefix control-mediciones-client run build`, `run lint` y `run test`: correctos; 6 pruebas Vitest superadas.
+- SQLite valida agregados, última inspección, vencimientos, comparación, deduplicación, destinatarios por rol y lectura individual de avisos.
+- EF Core Tools `migrations has-pending-model-changes`: sin cambios pendientes; `dotnet list ControlMediciones.sln package --vulnerable --include-transitive`: sin vulnerabilidades reportadas.
+
+**Decisiones técnicas:**
+
+- Los estados del dashboard se calculan a partir de la última inspección de cada vivienda; la ausencia de inspecciones cuenta como pendiente, no como incompleta.
+- Las alertas automáticas se aseguran al consultar el centro/contador y se deduplican mediante claves persistidas.
+
+**Dependencias o tareas pendientes:**
+
+- Falta generar informes PDF, exportar Excel/actas y configurar envío de correo.
+- La aplicación y sus agregados no se arrancaron contra SQL Server real; Docker tampoco está disponible para validar contenedores.
+- Los gráficos/estadísticas aún requieren revisión visual en escritorio y viewport de 360 px.
+
+---
 
 ## 13.3. Plantilla para nuevos registros
 
