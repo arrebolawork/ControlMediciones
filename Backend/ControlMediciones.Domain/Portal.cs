@@ -6,7 +6,7 @@ public sealed class Portal : Entity
     {
     }
 
-    public Portal(Guid obraId, string nombre)
+    public Portal(Guid obraId, string nombre, string? observaciones = null)
     {
         if (obraId == Guid.Empty)
         {
@@ -15,6 +15,7 @@ public sealed class Portal : Entity
 
         ObraId = obraId;
         Nombre = Required(nombre, nameof(nombre), 80);
+        Observaciones = Optional(observaciones, 1000);
     }
 
     public Guid ObraId { get; private set; }
@@ -29,12 +30,10 @@ public sealed class Portal : Entity
 
     public void Actualizar(string nombre, string? observaciones)
     {
-        Nombre = Required(nombre, nameof(nombre), 80);
-        Observaciones = observaciones?.Trim();
-        if (Observaciones?.Length > 1000)
-        {
-            throw new ArgumentException("Las observaciones no pueden superar 1000 caracteres.", nameof(observaciones));
-        }
+        var nombreNormalizado = Required(nombre, nameof(nombre), 80);
+        var observacionesNormalizadas = Optional(observaciones, 1000);
+        Nombre = nombreNormalizado;
+        Observaciones = observacionesNormalizadas;
 
         MarkUpdated(DateTimeOffset.UtcNow);
     }
@@ -48,5 +47,16 @@ public sealed class Portal : Entity
         }
 
         return result;
+    }
+
+    private static string? Optional(string? value, int maxLength)
+    {
+        var result = value?.Trim();
+        if (result?.Length > maxLength)
+        {
+            throw new ArgumentException($"El valor no puede superar {maxLength} caracteres.", nameof(value));
+        }
+
+        return string.IsNullOrEmpty(result) ? null : result;
     }
 }

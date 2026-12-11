@@ -135,18 +135,18 @@ Tareas:
 - [x] Crear entidad Obra.
 - [x] Configurar propiedades y restricciones.
 - [x] Implementar configuración EF Core.
-- [ ] Crear CreateObraCommand.
-- [ ] Crear UpdateObraCommand.
-- [ ] Crear GetObraByIdQuery.
-- [ ] Crear GetObrasQuery.
-- [ ] Crear validadores.
-- [ ] Crear repositorio de obras.
-- [ ] Crear endpoints REST.
-- [ ] Crear listado de obras en frontend.
-- [ ] Crear formulario de alta.
-- [ ] Crear formulario de modificación.
-- [ ] Implementar consulta de fechas límite.
-- [ ] Implementar filtros por estado y cliente.
+- [x] Crear CreateObraCommand.
+- [x] Crear UpdateObraCommand.
+- [x] Crear GetObraByIdQuery.
+- [x] Crear GetObrasQuery.
+- [x] Crear validadores.
+- [x] Crear repositorio de obras.
+- [x] Crear endpoints REST.
+- [x] Crear listado de obras en frontend.
+- [x] Crear formulario de alta.
+- [x] Crear formulario de modificación.
+- [x] Implementar consulta de fechas límite.
+- [x] Implementar filtros por estado y cliente.
 
 ## 4.2. Portales
 
@@ -169,14 +169,14 @@ Tareas:
 
 - [x] Crear entidad Portal.
 - [x] Configurar relación con Obra.
-- [ ] Crear CreatePortalCommand.
-- [ ] Crear UpdatePortalCommand.
-- [ ] Crear GetPortalesByObraQuery.
-- [ ] Crear validadores.
-- [ ] Crear repositorio.
-- [ ] Crear endpoints REST.
-- [ ] Crear listado de portales por obra.
-- [ ] Crear formulario de alta y modificación.
+- [x] Crear CreatePortalCommand.
+- [x] Crear UpdatePortalCommand.
+- [x] Crear GetPortalesByObraQuery.
+- [x] Crear validadores.
+- [x] Crear repositorio.
+- [x] Crear endpoints REST.
+- [x] Crear listado de portales por obra.
+- [x] Crear formulario de alta y modificación.
 - [ ] Implementar estadísticas de cada portal.
 
 ## 4.3. Manos / Escaleras
@@ -200,14 +200,14 @@ Tareas:
 
 - [x] Crear entidad Mano.
 - [x] Configurar relación con Portal.
-- [ ] Crear CreateManoCommand.
-- [ ] Crear UpdateManoCommand.
-- [ ] Crear GetManosByPortalQuery.
+- [x] Crear CreateManoCommand.
+- [x] Crear UpdateManoCommand.
+- [x] Crear GetManosByPortalQuery.
 - [x] Implementar configuración de habitaciones predeterminadas.
 - [x] Implementar validaciones.
-- [ ] Crear endpoints REST.
-- [ ] Crear interfaz de administración de manos.
-- [ ] Permitir modificar la configuración de una mano.
+- [x] Crear endpoints REST.
+- [x] Crear interfaz de administración de manos.
+- [x] Permitir modificar la configuración de una mano.
 
 ## 4.4. Viviendas
 
@@ -233,16 +233,16 @@ Tareas:
 
 - [x] Crear entidad Vivienda.
 - [x] Configurar relación con Mano.
-- [ ] Crear CreateViviendaCommand.
-- [ ] Crear UpdateViviendaCommand.
-- [ ] Crear GetViviendasByManoQuery.
-- [ ] Crear GetViviendasByObraQuery.
-- [ ] Crear validadores.
-- [ ] Crear repositorio.
-- [ ] Crear endpoints REST.
-- [ ] Crear listado de viviendas.
-- [ ] Crear formulario de alta y modificación.
-- [ ] Implementar filtros por planta, puerta y estado.
+- [x] Crear CreateViviendaCommand.
+- [x] Crear UpdateViviendaCommand.
+- [x] Crear GetViviendasByManoQuery.
+- [x] Crear GetViviendasByObraQuery.
+- [x] Crear validadores.
+- [x] Crear repositorio.
+- [x] Crear endpoints REST.
+- [x] Crear listado de viviendas.
+- [x] Crear formulario de alta y modificación.
+- [x] Implementar filtros por planta, puerta y estado.
 - [ ] Implementar estadísticas de viviendas por portal.
 
 ## 4.5. Habitaciones
@@ -267,10 +267,10 @@ Tareas:
 - [x] Crear entidad Habitacion.
 - [x] Configurar relación con Vivienda.
 - [ ] Crear tipos de habitación.
-- [ ] Implementar creación automática de habitaciones desde la configuración de la mano.
-- [ ] Permitir modificar habitaciones individualmente.
-- [ ] Crear endpoints REST.
-- [ ] Crear interfaz de configuración.
+- [x] Implementar creación automática de habitaciones desde la configuración de la mano.
+- [x] Permitir modificar habitaciones individualmente.
+- [x] Crear endpoints REST.
+- [x] Crear interfaz de configuración.
 - [ ] Validar que las mediciones correspondan a las habitaciones existentes.
 
 ## 4.6. Inspecciones
@@ -470,23 +470,23 @@ Tareas:
 - [x] Crear cabecera.
 - [x] Crear sistema de navegación.
 - [x] Crear diseño responsive.
-- [ ] Crear componentes reutilizables.
+- [x] Crear componentes reutilizables.
 - [ ] Crear sistema de notificaciones.
 - [ ] Crear componentes de tablas.
-- [ ] Crear componentes de formularios.
+- [x] Crear componentes de formularios.
 - [x] Crear estados de carga y error (sesión y acceso).
 
 ## 7.2. Páginas
 
 - [x] Login.
 - [ ] Dashboard.
-- [ ] Listado de obras.
-- [ ] Alta de obra.
-- [ ] Detalle de obra.
-- [ ] Edición de obra.
-- [ ] Listado de portales.
-- [ ] Gestión de manos y escaleras.
-- [ ] Gestión de viviendas.
+- [x] Listado de obras.
+- [x] Alta de obra.
+- [x] Detalle de obra.
+- [x] Edición de obra.
+- [x] Listado de portales.
+- [x] Gestión de manos y escaleras.
+- [x] Gestión de viviendas.
 - [ ] Detalle de vivienda.
 - [ ] Registro de inspección.
 - [ ] Historial de mediciones.
@@ -502,9 +502,9 @@ Tareas:
 - [x] Configurar envío de credenciales.
 - [x] Implementar gestión de respuestas API.
 - [x] Implementar TanStack Query.
-- [ ] Implementar invalidación de caché.
-- [ ] Implementar paginación.
-- [ ] Implementar filtros y búsquedas.
+- [x] Implementar invalidación de caché.
+- [x] Implementar paginación.
+- [x] Implementar filtros y búsquedas.
 
 ---
 
@@ -513,15 +513,15 @@ Tareas:
 ## Backend
 
 - [x] Pruebas unitarias de Domain.
-- [ ] Pruebas de Commands.
-- [ ] Pruebas de Queries.
+- [x] Pruebas de Commands.
+- [x] Pruebas de Queries.
 - [x] Pruebas de validaciones.
 - [ ] Pruebas de reglas normativas.
 - [ ] Pruebas de cálculo de resultados.
-- [ ] Pruebas de repositorios.
+- [x] Pruebas de repositorios.
 - [x] Pruebas de integración API.
 - [ ] Pruebas de autenticación y autorización.
-- [ ] Pruebas de integridad de datos.
+- [x] Pruebas de integridad de datos.
 
 ## Frontend
 
@@ -640,7 +640,7 @@ No se marcará ninguna tarea como completada hasta haber comprobado su funcionam
 | 5    | Creación del frontend React    | Completado |
 | 6    | Proyectos de pruebas           | Completado |
 | 7    | Base de datos y comunicación   | En progreso |
-| 8    | Primera funcionalidad completa | Pendiente |
+| 8    | Primera funcionalidad completa | En progreso |
 
 ## 13.2. Historial de implementación
 
@@ -779,6 +779,50 @@ Se preparó la persistencia inicial Code First, la autenticación por cookies y 
 - La migración no se aplicó contra una base real: no hay una cadena de conexión de desarrollo configurada y `localhost:1433` no acepta conexiones en este entorno.
 - `docker` y `docker compose` no están instalados; no se pudieron validar `docker compose config`, los builds ni el arranque de contenedores.
 - Las páginas de negocio y sus endpoints CRUD, las pruebas de autorización por rol y la comprobación visual en 360 px quedan para las siguientes entregas.
+
+---
+
+### Registro 005 - Gestión de obras y estructura residencial
+
+**Estado:** Completado en código y pruebas automatizadas; la conexión a SQL Server y la verificación visual móvil siguen pendientes.
+
+**Descripción:**
+
+Se completó el slice de gestión de obras, portales, manos/escaleras, viviendas y habitaciones, desde el dominio hasta la interfaz web.
+
+**Implementación:**
+
+- Commands/Queries, validadores FluentValidation, repositorios EF Core y endpoints REST protegidos para crear, consultar, modificar y eliminar obras y su estructura residencial.
+- Listados de obras/viviendas con búsqueda, filtros por cliente/estado/planta/puerta, paginación y conteos; las habitaciones nuevas heredan la configuración de su mano y pueden personalizarse por vivienda.
+- La interfaz React conecta listados, detalle de obra, portales, manos, viviendas y habitaciones con el cliente HTTP, estados de carga/error/vacío y acciones limitadas por rol.
+- Se añadieron migraciones Code First incrementales `InitialSchema` y `ResidentialStateAndRooms`; cambios de estado en viviendas y restricciones mantienen la integridad de la jerarquía.
+
+**Archivos creados o modificados:**
+
+- `Backend/ControlMediciones.Domain/` y `Backend/ControlMediciones.Application/Works/`.
+- `Backend/ControlMediciones.Persistence/Repositories/`, `Configurations/` y `Migrations/`.
+- `Backend/ControlMediciones.Server/Endpoints/WorksEndpoints.cs` y `Program.cs`.
+- `Tests/ControlMediciones.UnitTests/` y `Tests/ControlMediciones.IntegrationTests/`.
+- `control-mediciones-client/src/features/works/`, `src/App.tsx` y `src/App.css`.
+- `README.md`.
+
+**Pruebas realizadas:**
+
+- `dotnet test ControlMediciones.sln --no-restore`: 18 pruebas superadas (8 unitarias y 10 de integración).
+- `npm --prefix control-mediciones-client run build`, `run lint` y `run test`: correctos; 5 pruebas Vitest superadas.
+- Persistencia, unicidad, herencia de habitaciones, filtros y paginación verificados con SQLite; rutas HTTP verificadas con `WebApplicationFactory` para lectura, creación, CSRF, roles y validación.
+- EF Core Tools `migrations has-pending-model-changes`: sin cambios pendientes; `dotnet list ControlMediciones.sln package --vulnerable --include-transitive`: sin vulnerabilidades reportadas.
+
+**Decisiones técnicas:**
+
+- El borrado en la jerarquía se restringe cuando existen registros dependientes; solo las habitaciones propias se eliminan al reemplazar su configuración.
+- Los estados de obras y viviendas se serializan como cadenas para mantener contratos claros en la API y el cliente.
+
+**Dependencias o tareas pendientes:**
+
+- La migración y el ciclo CRUD no se ejecutaron contra SQL Server real por falta de instancia y cadena de conexión en este entorno.
+- Las pruebas de autorización de endpoints usan autenticación de prueba por encabezado; falta validar el ciclo real de Identity/cookies con una base configurada.
+- Falta comprobar en navegador los flujos principales a 360 px y ejecutar builds/arranque de Docker Compose cuando haya Docker disponible.
 
 ---
 

@@ -1,0 +1,415 @@
+import { Alert, Badge, Button, Group, Loader, Modal, Pagination, Paper, Stack, Text, TextInput, Title } from '@mantine/core'
+import { useDebouncedValue } from '@mantine/hooks'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { ApiError, type AuthSession } from '../../lib/api'
+import { ObraFormModal } from './ObraFormModal'
+import { HabitacionesFormModal, ManoFormModal, PortalFormModal, ViviendaFormModal } from './WorkForms'
+import type { EstadoObra, ManoDto, PortalDto, ViviendaDto } from './types'
+import { worksApi, type ObraUpdateInput } from './worksApi'
+
+export function WorkDetailPage({ session }: { session: AuthSession }) {
+  const { obraId = '' } = useParams()
+  const queryClient = useQueryClient()
+  const [formOpened, setFormOpened] = useState(false)
+  const [portalFormOpened, setPortalFormOpened] = useState(false)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const canManage = session.roles.includes('Administrador') || session.roles.includes('Supervisor')
+
+  const obraQuery = useQuery({
+    queryKey: ['obra', obraId],
+    queryFn: () => worksApi.get(obraId),
+    enabled: Boolean(obraId),
+  })
+  const portalesQuery = useQuery({
+    queryKey: ['portales', obraId],
+    queryFn: () => worksApi.listPortales(obraId),
+    enabled: Boolean(obraId),
+  })
+
+  const updateObraMutation = useMutation({
+    mutationFn: (input: ObraUpdateInput) => worksApi.update(obraId, input),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['obra', obraId] }),
+        queryClient.invalidateQueries({ queryKey: ['obras'] }),
+      ])
+      setFormOpened(false)
+      setActionError(null)
+    },
+    onError: error => setActionError(errorMessage(error)),
+  })
+
+  const createPortalMutation = useMutation({
+    mutationFn: (input: { nombre: string; observaciones: string | null }) => worksApi.createPortal(obraId, input),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['portales', obraId] }),
+        queryClient.invalidateQueries({ queryKey: ['obras'] }),
+      ])
+      setPortalFormOpened(false)
+      setActionError(null)
+    },
+    onError: error => setActionError(errorMessage(error)),
+  })
+
+  if (obraQuery.isPending) {
+    return <LoadingState message="Cargando datos de la obra…" />
+  }
+
+  if (obraQuery.isError || !obraQuery.data) {
+    return <Alert color="red" role="alert" title="No se pudo cargar la obra">
+      {obraQuery.error ? errorMessage(obraQuery.error) : 'La obra solicitada no existe.'}
+      <Group mt="md"><Button component={Link} to="/obras" variant="default">Volver a obras</Button>
+        <Button variant="subtle" onClick={() => void obraQuery.refetch()}>Reintentar</Button></Group>
+    </Alert>
+  }
+
+  const obra = obraQuery.data
+
+  return (
+    <section className="work-detail-page" aria-labelledby="work-detail-title">
+      <Link to="/obras" className="back-link">← Volver a obras</Link>
+      <div className="work-detail-heading">
+        <div>
+          <Text className="eyebrow">ESTRUCTURA DE LA OBRA</Text>
+          <div className="work-detail-title-row">
+            <Title id="work-detail-title" order={1} className="page-title">{obra.nombre}</Title>
+            <Badge variant="light" className={`work-status work-status--${obra.estado.toLowerCase()}`}>{obraStatusLabel(obra.estado)}</Badge>
+          </div>
+          <Text c="dimmed" mt="xs">{obra.cliente || 'Cliente sin especificar'}{obra.direccion ? ` · ${obra.direccion}` : ''}</Text>
+        </div>
+        {canManage && <Button variant="default" onClick={() => setFormOpened(true)}>Editar obra</Button>}
+      </div>
+
+      <div className="work-detail-summary">
+        <Paper className="summary-card" radius="md" p="md" withBorder>
+          <Text className="summary-label">Fecha límite</Text>
+          <Text className="summary-value">{obra.fechaLimiteEntrega ? formatDate(obra.fechaLimiteEntrega) : 'Sin fecha'}</Text>
+        </Paper>
+        <Paper className="summary-card" radius="md" p="md" withBorder>
+          <Text className="summary-label">Portales</Text>
+          <Text className="summary-value">{obra.portalCount}</Text>
+        </Paper>
+        <Paper className="summary-card" radius="md" p="md" withBorder>
+          <Text className="summary-label">Viviendas</Text>
+          <Text className="summary-value">{obra.viviendaCount}</Text>
+        </Paper>
+      </div>
+
+      <div className="residential-section-heading">
+        <div>
+          <Title order={2}>Portales y viviendas</Title>
+          <Text c="dimmed" size="sm" mt={4}>Configura manos, escaleras y habitaciones para cada vivienda.</Text>
+        </div>
+        {canManage && <Button onClick={() => setPortalFormOpened(true)}>Añadir portal</Button>}
+      </div>
+
+      {actionError && <Alert color="red" role="alert" mb="md" withCloseButton onClose={() => setActionError(null)}>{actionError}</Alert>}
+      {portalesQuery.isPending ? (
+        <LoadingState message="Cargando portales…" />
+      ) : portalesQuery.isError ? (
+        <Alert color="red" role="alert" title="No se pudieron cargar los portales">
+          {errorMessage(portalesQuery.error)}
+          <Button variant="subtle" size="xs" mt="xs" onClick={() => void portalesQuery.refetch()}>Reintentar</Button>
+        </Alert>
+      ) : portalesQuery.data.length === 0 ? (
+        <Paper className="works-empty-state" radius="md" p="xl" withBorder>
+          <Text className="empty-mark" aria-hidden="true">PT</Text>
+          <Title order={3}>Todavía no hay portales</Title>
+          <Text c="dimmed" mt="xs">Añade el primer portal para empezar a organizar manos y viviendas.</Text>
+          {canManage && <Button mt="lg" onClick={() => setPortalFormOpened(true)}>Añadir portal</Button>}
+        </Paper>
+      ) : (
+        <div className="portal-list">
+          {portalesQuery.data.map(portal => (
+            <PortalCard key={portal.id} portal={portal} obraId={obraId} canManage={canManage}
+              onError={setActionError} onChanged={() => {
+                void queryClient.invalidateQueries({ queryKey: ['obra', obraId] })
+                void queryClient.invalidateQueries({ queryKey: ['obras'] })
+                void queryClient.invalidateQueries({ queryKey: ['portales', obraId] })
+              }} />
+          ))}
+        </div>
+      )}
+
+      <ObraFormModal opened={formOpened} obra={obra} saving={updateObraMutation.isPending}
+        onClose={() => setFormOpened(false)}
+        onSubmit={(_id, input) => updateObraMutation.mutate(input as ObraUpdateInput)} />
+      <PortalFormModal opened={portalFormOpened} portal={null} saving={createPortalMutation.isPending}
+        onClose={() => setPortalFormOpened(false)} onSubmit={input => createPortalMutation.mutate(input)} />
+    </section>
+  )
+}
+
+function PortalCard({ portal, obraId, canManage, onError, onChanged }: {
+  portal: PortalDto
+  obraId: string
+  canManage: boolean
+  onError: (message: string) => void
+  onChanged: () => void
+}) {
+  const queryClient = useQueryClient()
+  const [expanded, setExpanded] = useState(false)
+  const [search, setSearch] = useState('')
+  const [page, setPage] = useState(1)
+  const [editPortalOpened, setEditPortalOpened] = useState(false)
+  const [portalDeleteOpened, setPortalDeleteOpened] = useState(false)
+  const [editingMano, setEditingMano] = useState<ManoDto | null>(null)
+  const [manoFormOpened, setManoFormOpened] = useState(false)
+  const [manoDelete, setManoDelete] = useState<ManoDto | null>(null)
+  const [viviendaForm, setViviendaForm] = useState<{ manoId: string; vivienda: ViviendaDto | null } | null>(null)
+  const [roomsVivienda, setRoomsVivienda] = useState<ViviendaDto | null>(null)
+  const [viviendaDelete, setViviendaDelete] = useState<ViviendaDto | null>(null)
+  const [debouncedSearch] = useDebouncedValue(search, 250)
+  const pageSize = 10
+
+  const manosQuery = useQuery({
+    queryKey: ['manos', portal.id],
+    queryFn: () => worksApi.listManos(portal.id),
+    enabled: expanded,
+  })
+  const viviendasQuery = useQuery({
+    queryKey: ['viviendas', portal.id, debouncedSearch, page],
+    queryFn: () => worksApi.listViviendasByPortal(portal.id, debouncedSearch, '', page, pageSize),
+    enabled: expanded,
+  })
+
+  const portalMutation = useMutation({
+    mutationFn: (input: { nombre: string; observaciones: string | null }) => worksApi.updatePortal(portal.id, input),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['portales', obraId] })
+      setEditPortalOpened(false)
+      onChanged()
+    },
+    onError: error => onError(errorMessage(error)),
+  })
+  const manoMutation = useMutation({
+    mutationFn: ({ id, input }: { id: string | null; input: { nombre: string; numeroHabitacionesPredeterminado: number } }) =>
+      id ? worksApi.updateMano(id, input) : worksApi.createMano(portal.id, input),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['manos', portal.id] })
+      setManoFormOpened(false)
+      setEditingMano(null)
+      onChanged()
+    },
+    onError: error => onError(errorMessage(error)),
+  })
+  const viviendaMutation = useMutation({
+    mutationFn: ({ manoId, vivienda, input }: {
+      manoId: string
+      vivienda: ViviendaDto | null
+      input: { planta: number; puerta: string; observaciones: string | null; estado: 'Activa' | 'Inactiva' }
+    }) => vivienda
+      ? worksApi.updateVivienda(vivienda.id, input)
+      : worksApi.createVivienda(manoId, {
+        planta: input.planta,
+        puerta: input.puerta,
+        observaciones: input.observaciones,
+      }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['viviendas', portal.id] }),
+        queryClient.invalidateQueries({ queryKey: ['manos', portal.id] }),
+      ])
+      setViviendaForm(null)
+      onChanged()
+    },
+    onError: error => onError(errorMessage(error)),
+  })
+  const roomsMutation = useMutation({
+    mutationFn: ({ id, names }: { id: string; names: string[] }) => worksApi.updateHabitaciones(id, names),
+    onSuccess: async () => {
+      await Promise.all([
+        ...(roomsVivienda ? [queryClient.invalidateQueries({ queryKey: ['habitaciones', roomsVivienda.id] })] : []),
+        queryClient.invalidateQueries({ queryKey: ['viviendas', portal.id] }),
+      ])
+      setRoomsVivienda(null)
+      onChanged()
+    },
+    onError: error => onError(errorMessage(error)),
+  })
+  const deleteMutation = useMutation({
+    mutationFn: ({ type, id }: { type: 'portal' | 'mano' | 'vivienda'; id: string }) => {
+      if (type === 'portal') return worksApi.deletePortal(id)
+      if (type === 'mano') return worksApi.deleteMano(id)
+      return worksApi.deleteVivienda(id)
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['portales', obraId] }),
+        queryClient.invalidateQueries({ queryKey: ['manos', portal.id] }),
+        queryClient.invalidateQueries({ queryKey: ['viviendas', portal.id] }),
+      ])
+      setPortalDeleteOpened(false)
+      setManoDelete(null)
+      setViviendaDelete(null)
+      onChanged()
+    },
+    onError: error => onError(errorMessage(error)),
+  })
+
+  return (
+    <article className={`portal-card${expanded ? ' portal-card--expanded' : ''}`}>
+      <div className="portal-card-header">
+        <button className="portal-expand-button" aria-expanded={expanded} aria-controls={`portal-panel-${portal.id}`}
+          onClick={() => setExpanded(!expanded)}>
+          <span className="portal-expand-icon" aria-hidden="true">{expanded ? '−' : '+'}</span>
+          <span className="portal-header-copy">
+            <strong>{portal.nombre}</strong>
+            <span>{portal.manoCount} manos · {portal.viviendaCount} viviendas</span>
+          </span>
+        </button>
+        {canManage && (
+          <div className="portal-header-actions">
+            <Button size="xs" variant="default" onClick={() => setEditPortalOpened(true)}>Editar</Button>
+            <Button size="xs" variant="subtle" color="red" onClick={() => setPortalDeleteOpened(true)}>Eliminar</Button>
+          </div>
+        )}
+      </div>
+
+      {expanded && (
+        <div id={`portal-panel-${portal.id}`} className="portal-card-body">
+          <div className="residential-section-heading residential-section-heading--compact">
+            <div><Title order={3}>Manos y escaleras</Title><Text size="xs" c="dimmed">Las viviendas nuevas heredan las habitaciones predeterminadas.</Text></div>
+            {canManage && <Button size="xs" onClick={() => { setEditingMano(null); setManoFormOpened(true) }}>Añadir mano</Button>}
+          </div>
+          {manosQuery.isPending ? <LoadingState message="Cargando manos…" /> : manosQuery.isError ? (
+            <Alert color="red" role="alert">{errorMessage(manosQuery.error)}</Alert>
+          ) : manosQuery.data.length === 0 ? (
+            <Text className="portal-empty-note" c="dimmed">Este portal aún no tiene manos.</Text>
+          ) : (
+            <div className="mano-list">
+              {manosQuery.data.map(mano => (
+                <div className="mano-row" key={mano.id}>
+                  <div className="mano-copy"><strong>{mano.nombre}</strong><span>{mano.numeroHabitacionesPredeterminado} habitaciones predeterminadas · {mano.viviendaCount} viviendas</span></div>
+                  {canManage && <div className="mano-actions">
+                    <Button size="xs" variant="light" onClick={() => setViviendaForm({ manoId: mano.id, vivienda: null })}>Añadir vivienda</Button>
+                    <Button size="xs" variant="default" onClick={() => { setEditingMano(mano); setManoFormOpened(true) }}>Editar</Button>
+                    <Button size="xs" variant="subtle" color="red" onClick={() => setManoDelete(mano)}>Eliminar</Button>
+                  </div>}
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="residential-section-heading residential-section-heading--compact housing-heading">
+            <div><Title order={3}>Viviendas</Title><Text size="xs" c="dimmed">Listado paginado del portal.</Text></div>
+            <TextInput className="housing-search" aria-label="Buscar viviendas" placeholder="Planta, puerta o mano" value={search}
+              onChange={event => { setSearch(event.currentTarget.value); setPage(1) }} />
+          </div>
+          {viviendasQuery.isPending ? <LoadingState message="Cargando viviendas…" /> : viviendasQuery.isError ? (
+            <Alert color="red" role="alert">{errorMessage(viviendasQuery.error)}</Alert>
+          ) : viviendasQuery.data.items.length === 0 ? (
+            <Text className="portal-empty-note" c="dimmed">No hay viviendas que coincidan con esta búsqueda.</Text>
+          ) : (
+            <>
+              <div className="dwelling-grid">
+                {viviendasQuery.data.items.map(vivienda => (
+                  <DwellingCard key={vivienda.id} vivienda={vivienda} canManage={canManage}
+                    onEdit={() => setViviendaForm({ manoId: vivienda.manoId, vivienda })}
+                    onEditRooms={() => setRoomsVivienda(vivienda)}
+                    onDelete={() => setViviendaDelete(vivienda)} />
+                ))}
+              </div>
+              {viviendasQuery.data.totalPages > 1 && <div className="works-pagination">
+                <Pagination value={page} total={viviendasQuery.data.totalPages} onChange={setPage} withEdges />
+              </div>}
+            </>
+          )}
+        </div>
+      )}
+
+      <PortalFormModal opened={editPortalOpened} portal={portal} saving={portalMutation.isPending}
+        onClose={() => setEditPortalOpened(false)} onSubmit={input => portalMutation.mutate(input)} />
+      <ManoFormModal opened={manoFormOpened} mano={editingMano} saving={manoMutation.isPending}
+        onClose={() => { setManoFormOpened(false); setEditingMano(null) }}
+        onSubmit={input => manoMutation.mutate({ id: editingMano?.id ?? null, input })} />
+      <ViviendaFormModal opened={viviendaForm !== null} vivienda={viviendaForm?.vivienda ?? null}
+        saving={viviendaMutation.isPending} onClose={() => setViviendaForm(null)} onSubmit={values => {
+          if (viviendaForm) viviendaMutation.mutate({ manoId: viviendaForm.manoId, vivienda: viviendaForm.vivienda, input: {
+            planta: values.planta, puerta: values.puerta, observaciones: optionalText(values.observaciones), estado: values.estado,
+          } })
+        }} />
+      {roomsVivienda && <HabitacionesFormModal opened viviendaId={roomsVivienda.id}
+        viviendaName={`${roomsVivienda.planta}º ${roomsVivienda.puerta}`} saving={roomsMutation.isPending}
+        onClose={() => setRoomsVivienda(null)} onSubmit={names => roomsMutation.mutate({ id: roomsVivienda.id, names })} />}
+      <ConfirmDeleteModal opened={portalDeleteOpened} title="Eliminar portal" description={`¿Eliminar ${portal.nombre}? No se puede si tiene manos asociadas.`}
+        loading={deleteMutation.isPending} onClose={() => setPortalDeleteOpened(false)} onConfirm={() => deleteMutation.mutate({ type: 'portal', id: portal.id })} />
+      <ConfirmDeleteModal opened={manoDelete !== null} title="Eliminar mano" description={`¿Eliminar ${manoDelete?.nombre}? No se puede si tiene viviendas asociadas.`}
+        loading={deleteMutation.isPending} onClose={() => setManoDelete(null)} onConfirm={() => manoDelete && deleteMutation.mutate({ type: 'mano', id: manoDelete.id })} />
+      <ConfirmDeleteModal opened={viviendaDelete !== null} title="Eliminar vivienda" description={`¿Eliminar ${viviendaDelete?.planta}º ${viviendaDelete?.puerta}? Las habitaciones asociadas se eliminarán.`}
+        loading={deleteMutation.isPending} onClose={() => setViviendaDelete(null)} onConfirm={() => viviendaDelete && deleteMutation.mutate({ type: 'vivienda', id: viviendaDelete.id })} />
+    </article>
+  )
+}
+
+function DwellingCard({ vivienda, canManage, onEdit, onEditRooms, onDelete }: {
+  vivienda: ViviendaDto
+  canManage: boolean
+  onEdit: () => void
+  onEditRooms: () => void
+  onDelete: () => void
+}) {
+  return (
+    <div className="dwelling-card">
+      <div className="dwelling-card-top">
+        <div><strong>{vivienda.planta}º {vivienda.puerta}</strong><span>{vivienda.manoNombre}</span></div>
+        <Badge size="sm" color={vivienda.estado === 'Activa' ? 'teal' : 'gray'} variant="light">{vivienda.estado}</Badge>
+      </div>
+      <div className="dwelling-card-rooms"><span>{vivienda.habitacionCount}</span> habitaciones configuradas</div>
+      {canManage && <div className="dwelling-card-actions">
+        <Button size="xs" variant="light" onClick={onEditRooms}>Habitaciones</Button>
+        <Button size="xs" variant="default" onClick={onEdit}>Editar</Button>
+        <Button size="xs" variant="subtle" color="red" onClick={onDelete}>Eliminar</Button>
+      </div>}
+    </div>
+  )
+}
+
+function ConfirmDeleteModal({ opened, title, description, loading, onClose, onConfirm }: {
+  opened: boolean
+  title: string
+  description: string
+  loading: boolean
+  onClose: () => void
+  onConfirm: () => void
+}) {
+  return (
+    <Modal opened={opened} onClose={onClose} title={title} centered>
+      <Stack gap="md">
+        <Text>{description}</Text>
+        <Group justify="flex-end" wrap="wrap">
+          <Button variant="default" onClick={onClose}>Cancelar</Button>
+          <Button color="red" loading={loading} onClick={onConfirm}>Eliminar</Button>
+        </Group>
+      </Stack>
+    </Modal>
+  )
+}
+
+function LoadingState({ message }: { message: string }) {
+  return <div className="works-loading" aria-live="polite"><Loader color="teal" /><Text c="dimmed">{message}</Text></div>
+}
+
+function obraStatusLabel(estado: EstadoObra): string {
+  return estado === 'EnCurso' ? 'En curso' : estado
+}
+
+function formatDate(value: string): string {
+  const [year, month, day] = value.split('-').map(Number)
+  return new Date(year, month - 1, day).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })
+}
+
+function optionalText(value: string): string | null {
+  const trimmed = value.trim()
+  return trimmed || null
+}
+
+function errorMessage(error: unknown): string {
+  if (error instanceof ApiError && error.status === 409) {
+    return 'No se puede completar la operación porque hay registros dependientes o datos duplicados.'
+  }
+  return error instanceof Error ? error.message : 'Se produjo un error inesperado. Inténtalo de nuevo.'
+}

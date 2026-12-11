@@ -171,8 +171,19 @@ namespace ControlMediciones.Persistence.Migrations
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)")
+                        .HasDefaultValue("Activa");
+
                     b.Property<Guid>("ManoId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Observaciones")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
 
                     b.Property<int>("Planta")
                         .HasColumnType("int");
@@ -401,7 +412,7 @@ namespace ControlMediciones.Persistence.Migrations
                     b.HasOne("ControlMediciones.Domain.Vivienda", "Vivienda")
                         .WithMany("Habitaciones")
                         .HasForeignKey("ViviendaId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Vivienda");

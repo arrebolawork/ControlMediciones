@@ -6,6 +6,8 @@ import './App.css'
 import { ApiError, apiRequest, type AuthSession } from './lib/api'
 
 const LoginPage = lazy(() => import('./pages/LoginPage').then(module => ({ default: module.LoginPage })))
+const WorksPage = lazy(() => import('./features/works/WorksPage').then(module => ({ default: module.WorksPage })))
+const WorkDetailPage = lazy(() => import('./features/works/WorkDetailPage').then(module => ({ default: module.WorkDetailPage })))
 
 const navigationItems = [
   { to: '/dashboard', label: 'Resumen', section: 'PRINCIPAL' },
@@ -55,7 +57,8 @@ function ApplicationRoutes() {
         <Route element={<ApplicationLayout session={sessionQuery.data!} />}>
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="dashboard" element={<DashboardPage session={sessionQuery.data!} />} />
-          <Route path="obras" element={<ModulePage title="Obras" description="Administra las obras y su estructura residencial." />} />
+          <Route path="obras" element={<Suspense fallback={<LoadingPage />}><WorksPage session={sessionQuery.data!} /></Suspense>} />
+          <Route path="obras/:obraId" element={<Suspense fallback={<LoadingPage />}><WorkDetailPage session={sessionQuery.data!} /></Suspense>} />
           <Route path="inspecciones" element={<ModulePage title="Inspecciones" description="Registra mediciones y consulta el historial de cada vivienda." />} />
           <Route path="normativa" element={<ModulePage title="Normativa" description="Configura los valores mínimos y su vigencia." />} />
           <Route path="seguimiento" element={<ModulePage title="Seguimiento" description="Consulta el avance de viviendas pendientes y resultados." />} />

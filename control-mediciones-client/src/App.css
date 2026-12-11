@@ -405,6 +405,544 @@
   }
 }
 
+.works-filter-panel {
+  margin-bottom: 20px;
+  border-color: #e4e9e5 !important;
+  background: #fff !important;
+}
+
+.works-filters {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.5fr) minmax(150px, 1fr) minmax(150px, 0.8fr);
+  gap: 14px;
+}
+
+.works-results-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+
+.works-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.work-card {
+  display: flex;
+  min-width: 0;
+  min-height: 220px;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px;
+  border: 1px solid #e4e9e5;
+  border-radius: 12px;
+  background: #fff;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.work-card:hover {
+  border-color: #c9d9cf;
+  box-shadow: 0 8px 24px rgb(22 53 37 / 5%);
+}
+
+.work-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.work-status {
+  max-width: 48%;
+}
+
+.work-status--planificada {
+  color: #80621e;
+  background: #f7f0dc;
+}
+
+.work-status--encurso {
+  color: #246340;
+  background: #e3f3e9;
+}
+
+.work-status--completada {
+  color: #355d8c;
+  background: #e8f0fa;
+}
+
+.work-status--cancelada {
+  color: #8d4545;
+  background: #f8eaea;
+}
+
+.work-deadline {
+  color: #7d8982;
+  font-size: 10px;
+  text-align: right;
+}
+
+.work-card-link {
+  display: inline-block;
+  max-width: 100%;
+  margin-top: 15px;
+  color: #1b3025;
+  text-decoration: none;
+}
+
+.work-card-link:hover {
+  color: #28714b;
+}
+
+.work-card-link h2 {
+  overflow-wrap: anywhere;
+  margin: 0;
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+.work-client,
+.work-address {
+  margin: 5px 0 0;
+  color: #6d7a72;
+  font-size: 12px;
+}
+
+.work-address {
+  color: #89938d;
+  font-size: 11px;
+}
+
+.work-card-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 18px;
+  padding-top: 13px;
+  border-top: 1px solid #edf0ed;
+  color: #78857d;
+  font-size: 11px;
+}
+
+.work-card-stats strong {
+  color: #263d30;
+  font-size: 13px;
+}
+
+.work-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.works-pagination {
+  display: flex;
+  justify-content: center;
+  margin: 24px 0 0;
+}
+
+.works-empty-state,
+.works-loading {
+  display: flex;
+  min-height: 240px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+}
+
+.works-empty-state {
+  border-color: #e4e9e5 !important;
+  background: #fff !important;
+}
+
+.works-empty-state .mantine-Title-root {
+  color: #20342a;
+  font-weight: 650;
+}
+
+.empty-mark {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  margin-bottom: 13px;
+  border-radius: 13px;
+  color: #2f6d4a;
+  background: #e4f2e9;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.work-form-date-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.back-link {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  margin-bottom: 19px;
+  color: #527362;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: #1b4936;
+}
+
+.work-detail-heading,
+.residential-section-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.work-detail-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.work-detail-title-row .page-title {
+  margin-top: 0;
+  overflow-wrap: anywhere;
+}
+
+.work-detail-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 32px;
+}
+
+.summary-card {
+  min-width: 0;
+  border-color: #e4e9e5 !important;
+  background: #fff !important;
+}
+
+.summary-label {
+  color: #78867d;
+  font-size: 11px;
+}
+
+.summary-value {
+  margin-top: 6px;
+  color: #21372a;
+  font-size: 17px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.residential-section-heading h2,
+.residential-section-heading h3 {
+  margin: 0;
+  color: #20342a;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+.residential-section-heading h2 {
+  font-size: 20px;
+}
+
+.residential-section-heading h3 {
+  font-size: 15px;
+}
+
+.residential-section-heading--compact {
+  align-items: center;
+  margin: 2px 0 12px;
+}
+
+.housing-heading {
+  margin-top: 25px;
+}
+
+.housing-search {
+  width: min(100%, 260px);
+}
+
+.portal-list {
+  display: grid;
+  gap: 12px;
+}
+
+.portal-card {
+  overflow: hidden;
+  min-width: 0;
+  border: 1px solid #e3e9e4;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.portal-card-header {
+  display: flex;
+  min-height: 72px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 15px;
+}
+
+.portal-expand-button {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.portal-expand-button:focus-visible {
+  outline: 2px solid #397d58;
+  outline-offset: 3px;
+}
+
+.portal-expand-icon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 9px;
+  color: #2a6947;
+  background: #e8f3eb;
+  font-size: 18px;
+}
+
+.portal-header-copy,
+.mano-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.portal-header-copy strong,
+.mano-copy strong {
+  color: #21372a;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.portal-header-copy span,
+.mano-copy span {
+  color: #7b8880;
+  font-size: 10px;
+}
+
+.portal-header-actions,
+.mano-actions,
+.dwelling-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.portal-card-body {
+  padding: 18px;
+  border-top: 1px solid #edf0ed;
+  background: #fbfcfb;
+}
+
+.mano-list {
+  display: grid;
+  gap: 8px;
+}
+
+.mano-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 12px;
+  border: 1px solid #e8ede8;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.mano-actions {
+  justify-content: flex-end;
+}
+
+.portal-empty-note {
+  padding: 14px 0;
+  font-size: 12px;
+}
+
+.dwelling-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.dwelling-card {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #e7ece8;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.dwelling-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dwelling-card-top > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dwelling-card-top strong {
+  color: #20342a;
+  font-size: 13px;
+}
+
+.dwelling-card-top span {
+  color: #77847c;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+.dwelling-card-rooms {
+  margin: 12px 0;
+  color: #758178;
+  font-size: 10px;
+}
+
+.dwelling-card-rooms span {
+  color: #285d3f;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.dwelling-card-actions {
+  justify-content: flex-start;
+}
+
+.dwelling-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .works-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .works-filters > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .works-filters,
+  .works-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .works-filters > :first-child {
+    grid-column: auto;
+  }
+
+  .work-card {
+    min-height: 0;
+    padding: 15px;
+  }
+
+  .works-results-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .work-detail-heading,
+  .residential-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .work-detail-heading > button,
+  .residential-section-heading > button {
+    width: 100%;
+  }
+
+  .portal-card-header,
+  .mano-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .portal-header-actions,
+  .mano-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .portal-card-body {
+    padding: 13px;
+  }
+
+  .housing-heading {
+    gap: 9px;
+  }
+
+  .housing-search {
+    width: 100%;
+  }
+
+  .dwelling-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 420px) {
+  .work-form-date-grid,
+  .dwelling-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .work-card-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .work-status {
+    max-width: 100%;
+  }
+
+  .work-deadline {
+    text-align: left;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

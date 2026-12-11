@@ -1,5 +1,7 @@
 ﻿using ControlMediciones.Application.Users;
+using ControlMediciones.Application.Works;
 using ControlMediciones.Persistence.Identity;
+using ControlMediciones.Persistence.Repositories;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -33,6 +35,8 @@ public static class DependencyInjection
             .AddEntityFrameworkStores<ControlMedicionesDbContext>()
             .AddDefaultTokenProviders();
         services.AddScoped<IUserAdministration, IdentityUserAdministration>();
+        services.AddScoped<IObrasRepository, ObrasRepository>();
+        services.AddScoped<IResidentialRepository, ResidentialRepository>();
 
         return services;
     }

@@ -53,12 +53,15 @@ public sealed class ViviendaConfiguration : IEntityTypeConfiguration<Vivienda>
         builder.ToTable("Viviendas");
         builder.HasKey(vivienda => vivienda.Id);
         builder.Property(vivienda => vivienda.Puerta).HasMaxLength(20).IsRequired();
+        builder.Property(vivienda => vivienda.Estado).HasConversion<string>().HasMaxLength(16)
+            .HasDefaultValue(EstadoVivienda.Activa).IsRequired();
+        builder.Property(vivienda => vivienda.Observaciones).HasMaxLength(2000);
         builder.Property(vivienda => vivienda.CreatedAtUtc).IsRequired();
         builder.HasIndex(vivienda => new { vivienda.ManoId, vivienda.Planta, vivienda.Puerta }).IsUnique();
         builder.HasMany(vivienda => vivienda.Habitaciones)
             .WithOne(habitacion => habitacion.Vivienda)
             .HasForeignKey(habitacion => habitacion.ViviendaId)
-            .OnDelete(DeleteBehavior.Restrict);
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }
 

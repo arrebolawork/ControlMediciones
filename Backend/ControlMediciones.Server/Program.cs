@@ -1,10 +1,12 @@
 using System.Threading.RateLimiting;
+using System.Text.Json.Serialization;
 using ControlMediciones.Application;
 using ControlMediciones.Application.Security;
 using ControlMediciones.Application.Users;
 using ControlMediciones.Persistence;
 using ControlMediciones.Persistence.Identity;
 using ControlMediciones.Server.Security;
+using ControlMediciones.Server.Endpoints;
 using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Antiforgery;
@@ -13,11 +15,14 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddApplication();
 builder.Services.AddScoped<IValidator<LoginRequest>, LoginRequestValidator>();
 builder.Services.AddPersistence(builder.Configuration);
@@ -52,6 +57,8 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 builder.Services.AddAuthorization(options =>
 {
+    options.AddPolicy("ManageWorks", policy =>
+        policy.RequireRole(RoleNames.Administrator, RoleNames.Supervisor));
     options.FallbackPolicy = new AuthorizationPolicyBuilder()
         .RequireAuthenticatedUser()
         .Build();
@@ -106,6 +113,17 @@ app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
         return;
     }
 
+    if (exception is DbUpdateException)
+    {
+        context.Response.StatusCode = StatusCodes.Status409Conflict;
+        await Results.Problem(
+            type: "about:blank",
+            title: "La operación entra en conflicto con datos existentes.",
+            statusCode: StatusCodes.Status409Conflict,
+            detail: "Comprueba las referencias y que no exista ya un registro con los mismos datos.").ExecuteAsync(context);
+        return;
+    }
+
     context.Response.StatusCode = StatusCodes.Status500InternalServerError;
     await Results.Problem(
         type: "about:blank",
@@ -130,6 +148,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi().AllowAnonymous();
 }
 
+app.MapWorksEndpoints();
 app.MapGet("/health/live", () => Results.Ok(new { status = "healthy" })).AllowAnonymous();
 
 app.MapGet("/api/auth/csrf", (HttpContext context, IAntiforgery antiforgery) =>

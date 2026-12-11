@@ -111,35 +111,35 @@ La solución dispone de persistencia SQL Server gestionada por migraciones, API 
 - Completar el stack frontend definido por `README.md`, incluidos Tailwind, Vitest y React Testing Library; crear el cliente HTTP centralizado, layout mobile-first, navegación, componentes compartidos y estados de carga/error. La SPA tendrá una base responsive comprobable y las funcionalidades posteriores se conectarán a sus endpoints.
 - Ampliar xUnit en `Tests/ControlMediciones.UnitTests` y `Tests/ControlMediciones.IntegrationTests`; añadir Dockerfiles y `docker-compose.yml`, configurar Development/Production y validar compilación, arranque, migración, autenticación y pruebas en móvil/escritorio.
 
-### * Step 3: Entregar gestión backend y frontend de obras y viviendas
+### ! Step 3: Entregar gestión backend y frontend de obras y viviendas
 La API y la web permiten administrar obras, portales, manos, viviendas y habitaciones de forma persistida y responsive.
 - Primero implementar en backend entidades, restricciones, configuraciones EF Code First, repositorios/puertos, commands, queries, validadores y endpoints REST de obras, portales, manos/escaleras, viviendas y habitaciones; probar reglas, persistencia, filtros y paginación.
 - Añadir datos y operaciones de obra (cliente, estado, fechas y observaciones), plazos, filtros; CRUD de portales/manos y estadísticas de portal.
 - Crear viviendas por mano/obra con planta, puerta y estado; heredar habitaciones predeterminadas, permitir personalización individual y validar cambios frente a inspecciones existentes.
 - Después conectar la web: listado, alta, detalle y edición de obras; portales; manos/escaleras; viviendas y habitaciones, adaptando tablas/formularios a móvil y verificando los flujos de interfaz.
 
-### Stage 4: Implementar backend y frontend de normativa, inspecciones y mediciones
+### * Step 4: Implementar backend y frontend de normativa, inspecciones y mediciones
 Los técnicos registran y corrigen mediciones desde una experiencia responsive, con resultado verificable, historial y regla normativa preservada.
 - Primero implementar en backend catálogos de puntos/tipos de habitación, entidades y versionado de normativa, vigencias, comandos, consultas, validadores, persistencia y endpoints de inspecciones/mediciones vinculadas a usuario y vivienda.
 - Calcular automáticamente resultados y requisitos obligatorios; bloquear el estado favorable de inspecciones incompletas y guardar versión, mínimo y unidad aplicados.
 - Registrar auditoría con actor, fecha y valores anteriores/nuevos; probar reglas, seguridad, concurrencia, integridad y conservación histórica.
 - Después crear las pantallas de administración normativa, registro dinámico de inspección, edición de mediciones y consulta de historiales de vivienda/inspección; adaptar formularios a móvil y comprobar los flujos con pruebas frontend.
 
-### Stage 5: Entregar seguimiento, analítica, notificaciones e informes
+###   Step 5: Entregar seguimiento, analítica, notificaciones e informes
 La API produce resúmenes trazables y la web permite supervisar avance, avisos e informes desde móvil o escritorio.
 - Primero implementar queries/servicios backend para dashboard, conteos por estado, fechas límite, estadísticas por obra, portal, fecha, técnico y normativa, y comparación histórica de obras; validar agregados, permisos y rendimiento.
 - Añadir notificaciones de éxito/error/validación, resultados desfavorables y obras próximas o vencidas; crear persistencia/centro de notificaciones y envío de correo.
 - Generar informes PDF, exportaciones Excel y actas de inspección; procesar tareas asíncronas y validar contenidos/permisos con pruebas.
 - Después conectar dashboard, gráficos, filtros, centro de notificaciones e informes en la web responsive, incluyendo estados de carga/error/vacío y pruebas de viewport.
 
-### Stage 6: Incorporar movilidad offline, adjuntos y firma
+###   Step 6: Incorporar movilidad offline, adjuntos y firma
 Los técnicos pueden registrar inspecciones sin conexión, sincronizarlas de forma segura y asociar fotografías y firmas.
 - Implementar en backend contratos de sincronización, claves de idempotencia, control de versiones y resolución explícita de conflictos.
 - Crear la aplicación móvil de técnicos con persistencia local y cola offline; sincronizar con la misma API sin duplicar operaciones ni perder trazabilidad.
 - Añadir fotografías y firmas digitales asociadas a inspecciones, con almacenamiento protegido y control de permisos.
 - Probar sincronización repetible, recuperación de conexión, duplicados, conflictos, adjuntos y firmas; documentar en el `README.md` únicamente las capacidades verificadas.
 
-### Stage 7: Completar integraciones y operación de producción
+###   Step 7: Completar integraciones y operación de producción
 Las integraciones externas y el despliegue quedan aislados, configurables, observables y recuperables.
 - Implementar la integración empresarial indicada en el README mediante adaptadores/contratos backend, con autorización, trazabilidad y pruebas de integración sin acoplar el dominio a un proveedor.
 - Completar configuración Development/Production, contenedores, migraciones Code First, despliegue Azure, HTTPS/dominio, logs y monitorización.

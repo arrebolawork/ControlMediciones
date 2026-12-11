@@ -30,6 +30,17 @@ public sealed class ApiSecurityTests
     }
 
     [Fact]
+    public async Task WorksEndpointIsProtectedByTheSessionPolicy()
+    {
+        using var factory = CreateFactory();
+        using var client = CreateClient(factory);
+
+        var response = await client.GetAsync("/api/obras");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
     public async Task ApiMutationRequiresCsrfToken()
     {
         using var factory = CreateFactory();

@@ -15,7 +15,7 @@ public sealed class Mano : Entity
 
         PortalId = portalId;
         Nombre = Required(nombre, nameof(nombre), 80);
-        EstablecerNumeroHabitaciones(numeroHabitacionesPredeterminado);
+        NumeroHabitacionesPredeterminado = ValidarNumeroHabitaciones(numeroHabitacionesPredeterminado);
     }
 
     public Guid PortalId { get; private set; }
@@ -30,19 +30,21 @@ public sealed class Mano : Entity
 
     public void Actualizar(string nombre, int numeroHabitacionesPredeterminado)
     {
-        Nombre = Required(nombre, nameof(nombre), 80);
-        EstablecerNumeroHabitaciones(numeroHabitacionesPredeterminado);
+        var nombreNormalizado = Required(nombre, nameof(nombre), 80);
+        var habitacionesValidadas = ValidarNumeroHabitaciones(numeroHabitacionesPredeterminado);
+        Nombre = nombreNormalizado;
+        NumeroHabitacionesPredeterminado = habitacionesValidadas;
         MarkUpdated(DateTimeOffset.UtcNow);
     }
 
-    private void EstablecerNumeroHabitaciones(int cantidad)
+    private static int ValidarNumeroHabitaciones(int cantidad)
     {
         if (cantidad is < 1 or > 20)
         {
             throw new ArgumentOutOfRangeException(nameof(cantidad), "El número de habitaciones debe estar entre 1 y 20.");
         }
 
-        NumeroHabitacionesPredeterminado = cantidad;
+        return cantidad;
     }
 
     private static string Required(string value, string parameter, int maxLength)
