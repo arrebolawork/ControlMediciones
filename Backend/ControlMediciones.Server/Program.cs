@@ -73,7 +73,7 @@ builder.Services.AddAntiforgery(options =>
     options.Cookie.Name = "__Host-ControlMediciones.Antiforgery";
     options.Cookie.HttpOnly = true;
     options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-    options.Cookie.SameSite = SameSiteMode.Strict;
+    options.Cookie.SameSite = SameSiteMode.None;
     options.Cookie.Path = "/";
 });
 builder.Services.ConfigureApplicationCookie(options =>
