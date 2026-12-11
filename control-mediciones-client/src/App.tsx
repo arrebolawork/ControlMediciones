@@ -4,12 +4,16 @@ import { lazy, Suspense, useState } from 'react'
 import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import './App.css'
 import { ApiError, apiRequest, type AuthSession } from './lib/api'
+import { NotificationCenter } from './features/notifications/NotificationCenter'
+import { FeedbackProvider } from './features/notifications/FeedbackProvider'
 
 const LoginPage = lazy(() => import('./pages/LoginPage').then(module => ({ default: module.LoginPage })))
 const WorksPage = lazy(() => import('./features/works/WorksPage').then(module => ({ default: module.WorksPage })))
 const WorkDetailPage = lazy(() => import('./features/works/WorkDetailPage').then(module => ({ default: module.WorkDetailPage })))
 const NormativaPage = lazy(() => import('./features/normativa/NormativaPage').then(module => ({ default: module.NormativaPage })))
 const InspectionPage = lazy(() => import('./features/inspections/InspectionPage').then(module => ({ default: module.InspectionPage })))
+const DashboardPage = lazy(() => import('./features/reporting/DashboardPage').then(module => ({ default: module.DashboardPage })))
+const AnalyticsPage = lazy(() => import('./features/reporting/AnalyticsPage').then(module => ({ default: module.AnalyticsPage })))
 
 const navigationItems = [
   { to: '/dashboard', label: 'Resumen', section: 'PRINCIPAL' },
@@ -26,11 +30,13 @@ function App() {
 
   return (
     <MantineProvider defaultColorScheme="light">
-      <QueryClientProvider client={queryClient}>
-        <BrowserRouter>
-          <ApplicationRoutes />
-        </BrowserRouter>
-      </QueryClientProvider>
+      <FeedbackProvider>
+        <QueryClientProvider client={queryClient}>
+          <BrowserRouter>
+            <ApplicationRoutes />
+          </BrowserRouter>
+        </QueryClientProvider>
+      </FeedbackProvider>
     </MantineProvider>
   )
 }
@@ -58,13 +64,13 @@ function ApplicationRoutes() {
       <Route element={<RequireSession isPending={sessionQuery.isPending} session={sessionQuery.data ?? null} />}>
         <Route element={<ApplicationLayout session={sessionQuery.data!} />}>
           <Route index element={<Navigate to="/dashboard" replace />} />
-          <Route path="dashboard" element={<DashboardPage session={sessionQuery.data!} />} />
+          <Route path="dashboard" element={<Suspense fallback={<LoadingPage />}><DashboardPage session={sessionQuery.data!} /></Suspense>} />
           <Route path="obras" element={<Suspense fallback={<LoadingPage />}><WorksPage session={sessionQuery.data!} /></Suspense>} />
           <Route path="obras/:obraId" element={<Suspense fallback={<LoadingPage />}><WorkDetailPage session={sessionQuery.data!} /></Suspense>} />
           <Route path="viviendas/:viviendaId/inspecciones" element={<Suspense fallback={<LoadingPage />}><InspectionPage session={sessionQuery.data!} /></Suspense>} />
           <Route path="inspecciones" element={<ModulePage title="Inspecciones" description="Registra mediciones y consulta el historial de cada vivienda." />} />
           <Route path="normativa" element={<Suspense fallback={<LoadingPage />}><NormativaPage session={sessionQuery.data!} /></Suspense>} />
-          <Route path="seguimiento" element={<ModulePage title="Seguimiento" description="Consulta el avance de viviendas pendientes y resultados." />} />
+          <Route path="seguimiento" element={<Suspense fallback={<LoadingPage />}><AnalyticsPage /></Suspense>} />
           {sessionQuery.data?.roles.includes('Administrador') && (
             <Route path="usuarios" element={<ModulePage title="Usuarios" description="Gestiona el acceso y los roles de la aplicación." />} />
           )}
@@ -157,6 +163,7 @@ function ApplicationLayout({ session }: { session: AuthSession }) {
             <span>Control de obras</span>
           </div>
           <div className="topbar-account">
+            <NotificationCenter />
             <div className="account-copy">
               <span className="account-name">{session.displayName}</span>
               <span className="account-role">{session.roles.join(' · ') || 'Usuario'}</span>
@@ -173,29 +180,6 @@ function ApplicationLayout({ session }: { session: AuthSession }) {
         </main>
       </div>
     </div>
-  )
-}
-
-function DashboardPage({ session }: { session: AuthSession }) {
-  return (
-    <>
-      <div className="page-heading">
-        <div>
-          <Text className="eyebrow">PANEL DE CONTROL</Text>
-          <Title order={1} className="page-title">Buenos días, {session.displayName}</Title>
-          <Text c="dimmed" mt="xs">Desde aquí podrás consultar el avance de las obras y sus inspecciones.</Text>
-        </div>
-        <span className="page-date">ESPACIO DE TRABAJO</span>
-      </div>
-      <Paper className="welcome-panel" radius="lg" p="xl" withBorder>
-        <div className="welcome-accent" aria-hidden="true" />
-        <Text className="eyebrow">TODO EN UN SOLO LUGAR</Text>
-        <Title order={2} mt="sm">Seguimiento claro para cada medición</Title>
-        <Text c="dimmed" maw={620} mt="sm">
-          La estructura de obras, inspecciones, normativa y seguimiento estará disponible desde el menú principal.
-        </Text>
-      </Paper>
-    </>
   )
 }
 

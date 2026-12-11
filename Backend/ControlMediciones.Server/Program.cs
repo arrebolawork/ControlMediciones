@@ -155,6 +155,8 @@ if (app.Environment.IsDevelopment())
 app.MapWorksEndpoints();
 app.MapNormativaEndpoints();
 app.MapInspectionEndpoints();
+app.MapReportingEndpoints();
+app.MapNotificationEndpoints();
 app.MapGet("/health/live", () => Results.Ok(new { status = "healthy" })).AllowAnonymous();
 
 app.MapGet("/api/auth/csrf", (HttpContext context, IAntiforgery antiforgery) =>

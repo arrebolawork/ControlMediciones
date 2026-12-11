@@ -125,14 +125,14 @@ Los técnicos registran y corrigen mediciones desde una experiencia responsive, 
 - Registrar auditoría con actor, fecha y valores anteriores/nuevos; probar reglas, seguridad, concurrencia, integridad y conservación histórica.
 - Después crear las pantallas de administración normativa, registro dinámico de inspección, edición de mediciones y consulta de historiales de vivienda/inspección; adaptar formularios a móvil y comprobar los flujos con pruebas frontend.
 
-### * Step 5: Entregar seguimiento, analítica, notificaciones e informes
+### ! Step 5: Entregar seguimiento, analítica, notificaciones e informes
 La API produce resúmenes trazables y la web permite supervisar avance, avisos e informes desde móvil o escritorio.
 - Primero implementar queries/servicios backend para dashboard, conteos por estado, fechas límite, estadísticas por obra, portal, fecha, técnico y normativa, y comparación histórica de obras; validar agregados, permisos y rendimiento.
 - Añadir notificaciones de éxito/error/validación, resultados desfavorables y obras próximas o vencidas; crear persistencia/centro de notificaciones y envío de correo.
 - Generar informes PDF, exportaciones Excel y actas de inspección; procesar tareas asíncronas y validar contenidos/permisos con pruebas.
 - Después conectar dashboard, gráficos, filtros, centro de notificaciones e informes en la web responsive, incluyendo estados de carga/error/vacío y pruebas de viewport.
 
-###   Step 6: Incorporar movilidad offline, adjuntos y firma
+### * Step 6: Incorporar movilidad offline, adjuntos y firma
 Los técnicos pueden registrar inspecciones sin conexión, sincronizarlas de forma segura y asociar fotografías y firmas.
 - Implementar en backend contratos de sincronización, claves de idempotencia, control de versiones y resolución explícita de conflictos.
 - Crear la aplicación móvil de técnicos con persistencia local y cola offline; sincronizar con la misma API sin duplicar operaciones ni perder trazabilidad.

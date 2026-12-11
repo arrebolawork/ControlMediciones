@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError, type AuthSession } from '../../lib/api'
+import { useFeedback } from '../notifications/useFeedback'
+import { reportingApi } from '../reporting/reportingApi'
 import { ObraFormModal } from './ObraFormModal'
 import { HabitacionesFormModal, ManoFormModal, PortalFormModal, ViviendaFormModal } from './WorkForms'
 import type { EstadoObra, ManoDto, PortalDto, ViviendaDto } from './types'
@@ -12,6 +14,7 @@ import { worksApi, type ObraUpdateInput } from './worksApi'
 export function WorkDetailPage({ session }: { session: AuthSession }) {
   const { obraId = '' } = useParams()
   const queryClient = useQueryClient()
+  const notify = useFeedback()
   const [formOpened, setFormOpened] = useState(false)
   const [portalFormOpened, setPortalFormOpened] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -27,6 +30,11 @@ export function WorkDetailPage({ session }: { session: AuthSession }) {
     queryFn: () => worksApi.listPortales(obraId),
     enabled: Boolean(obraId),
   })
+  const portalStatisticsQuery = useQuery({
+    queryKey: ['estadisticas-portales', obraId],
+    queryFn: () => reportingApi.portalStatistics(obraId),
+    enabled: Boolean(obraId),
+  })
 
   const updateObraMutation = useMutation({
     mutationFn: (input: ObraUpdateInput) => worksApi.update(obraId, input),
@@ -37,6 +45,7 @@ export function WorkDetailPage({ session }: { session: AuthSession }) {
       ])
       setFormOpened(false)
       setActionError(null)
+      notify('Obra actualizada correctamente.', 'success')
     },
     onError: error => setActionError(errorMessage(error)),
   })
@@ -46,10 +55,12 @@ export function WorkDetailPage({ session }: { session: AuthSession }) {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['portales', obraId] }),
+        queryClient.invalidateQueries({ queryKey: ['estadisticas-portales', obraId] }),
         queryClient.invalidateQueries({ queryKey: ['obras'] }),
       ])
       setPortalFormOpened(false)
       setActionError(null)
+      notify('Portal creado correctamente.', 'success')
     },
     onError: error => setActionError(errorMessage(error)),
   })
@@ -98,6 +109,30 @@ export function WorkDetailPage({ session }: { session: AuthSession }) {
         </Paper>
       </div>
 
+      {portalStatisticsQuery.isError && <Alert color="red" role="alert" mb="md">
+        No se pudieron cargar las estadísticas por portal: {errorMessage(portalStatisticsQuery.error)}
+      </Alert>}
+      {portalStatisticsQuery.data && portalStatisticsQuery.data.length > 0 && (
+        <section className="portal-statistics-section" aria-labelledby="portal-statistics-title">
+          <div className="residential-section-heading"><div>
+            <Title id="portal-statistics-title" order={2}>Estado por portal</Title>
+            <Text size="sm" c="dimmed" mt={4}>El estado se basa en la última inspección registrada por vivienda.</Text>
+          </div></div>
+          <div className="portal-statistics-grid">
+            {portalStatisticsQuery.data.map(portal => <Paper key={portal.portalId} className="portal-statistics-card" radius="md" p="md" withBorder>
+              <Title order={3}>{portal.portalNombre}</Title>
+              <Text size="xs" c="dimmed" mt={4}>{portal.viviendasTotales} viviendas</Text>
+              <div className="portal-statistics-counts">
+                <span>Pendientes <strong>{portal.viviendasPendientes}</strong></span>
+                <span>Favorables <strong>{portal.viviendasFavorables}</strong></span>
+                <span>Desfavorables <strong>{portal.viviendasDesfavorables}</strong></span>
+                <span>Incompletas <strong>{portal.inspeccionesIncompletas}</strong></span>
+              </div>
+            </Paper>)}
+          </div>
+        </section>
+      )}
+
       <div className="residential-section-heading">
         <div>
           <Title order={2}>Portales y viviendas</Title>
@@ -129,6 +164,8 @@ export function WorkDetailPage({ session }: { session: AuthSession }) {
                 void queryClient.invalidateQueries({ queryKey: ['obra', obraId] })
                 void queryClient.invalidateQueries({ queryKey: ['obras'] })
                 void queryClient.invalidateQueries({ queryKey: ['portales', obraId] })
+                void queryClient.invalidateQueries({ queryKey: ['estadisticas-portales', obraId] })
+                notify('Estructura residencial actualizada.', 'success')
               }} />
           ))}
         </div>
