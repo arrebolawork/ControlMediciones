@@ -1,7 +1,11 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [string]$Server,
+    [string]$HostName,
+
+    [string]$Username = 'postgres',
+
+    [int]$Port = 5432,
 
     [Parameter(Mandatory = $true)]
     [string]$BackupDirectory,
@@ -10,8 +14,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$sqlcmd = (Get-Command 'sqlcmd' -ErrorAction Stop).Source
-$databaseIdentifier = $Database.Replace(']', ']]')
+$pgDump = (Get-Command 'pg_dump' -ErrorAction Stop).Source
+$pgRestore = (Get-Command 'pg_restore' -ErrorAction Stop).Source
 $safeDatabaseName = $Database -replace '[^A-Za-z0-9_-]', '_'
 $directory = [System.IO.Path]::GetFullPath($BackupDirectory)
 
@@ -20,13 +24,20 @@ if (-not (Test-Path -LiteralPath $directory -PathType Container)) {
 }
 
 $timestamp = Get-Date -Format 'yyyyMMdd_HHmmss'
-$backupFile = [System.IO.Path]::Combine($directory, "${safeDatabaseName}_${timestamp}.bak")
-$backupPath = $backupFile.Replace("'", "''")
-$query = "BACKUP DATABASE [$databaseIdentifier] TO DISK = N'$backupPath' WITH CHECKSUM, INIT; RESTORE VERIFYONLY FROM DISK = N'$backupPath' WITH CHECKSUM;"
+$backupFile = [System.IO.Path]::Combine($directory, "${safeDatabaseName}_${timestamp}.dump")
 
-$output = & $sqlcmd -S $Server -d 'master' -E -b -Q $query
+$output = & $pgDump --host=$HostName --port=$Port --username=$Username --dbname=$Database --format=custom --file=$backupFile --no-password
 if ($LASTEXITCODE -ne 0) {
-    throw "El backup o su verificación fallaron. $($output -join ' ')"
+    throw "El backup de PostgreSQL falló. $($output -join ' ')"
+}
+
+if (-not (Test-Path -LiteralPath $backupFile -PathType Leaf) -or (Get-Item -LiteralPath $backupFile).Length -eq 0) {
+    throw 'pg_dump no creó un archivo de backup válido.'
+}
+
+$verification = & $pgRestore --list $backupFile
+if ($LASTEXITCODE -ne 0) {
+    throw "El backup no superó la verificación de pg_restore. $($verification -join ' ')"
 }
 
 Write-Output $backupFile

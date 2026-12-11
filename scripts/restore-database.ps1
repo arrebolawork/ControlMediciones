@@ -1,68 +1,51 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [string]$Server,
+    [string]$HostName,
+
+    [string]$Username = 'postgres',
+
+    [int]$Port = 5432,
 
     [Parameter(Mandatory = $true)]
     [string]$BackupFile,
 
     [Parameter(Mandatory = $true)]
-    [string]$TargetDatabase,
-
-    [Parameter(Mandatory = $true)]
-    [string]$LogicalDataName,
-
-    [Parameter(Mandatory = $true)]
-    [string]$LogicalLogName,
-
-    [Parameter(Mandatory = $true)]
-    [string]$DataDirectory,
-
-    [Parameter(Mandatory = $true)]
-    [string]$LogDirectory
+    [string]$TargetDatabase
 )
 
 $ErrorActionPreference = 'Stop'
-$sqlcmd = (Get-Command 'sqlcmd' -ErrorAction Stop).Source
+$psql = (Get-Command 'psql' -ErrorAction Stop).Source
+$createdb = (Get-Command 'createdb' -ErrorAction Stop).Source
+$pgRestore = (Get-Command 'pg_restore' -ErrorAction Stop).Source
 $backupPath = [System.IO.Path]::GetFullPath($BackupFile)
 if (-not (Test-Path -LiteralPath $backupPath -PathType Leaf)) {
     throw "No existe el archivo de backup: $backupPath"
 }
 
-$targetIdentifier = $TargetDatabase.Replace(']', ']]')
-$targetLiteral = $TargetDatabase.Replace("'", "''")
-$backupLiteral = $backupPath.Replace("'", "''")
-$logicalDataLiteral = $LogicalDataName.Replace("'", "''")
-$logicalLogLiteral = $LogicalLogName.Replace("'", "''")
-$safeTargetName = $TargetDatabase -replace '[^A-Za-z0-9_-]', '_'
-$dataPath = [System.IO.Path]::Combine([System.IO.Path]::GetFullPath($DataDirectory), "${safeTargetName}.mdf").Replace("'", "''")
-$logPath = [System.IO.Path]::Combine([System.IO.Path]::GetFullPath($LogDirectory), "${safeTargetName}_log.ldf").Replace("'", "''")
-
-$databaseExistsQuery = "SET NOCOUNT ON; SELECT CASE WHEN DB_ID(N'$targetLiteral') IS NULL THEN 0 ELSE 1 END;"
-$databaseExistsResult = & $sqlcmd -S $Server -d 'master' -E -b -h '-1' -W -Q $databaseExistsQuery
+$verification = & $pgRestore --list $backupPath
 if ($LASTEXITCODE -ne 0) {
-    throw "No se pudo comprobar el estado de la base destino. $($databaseExistsResult -join ' ')"
+    throw "El archivo no es un backup PostgreSQL válido. $($verification -join ' ')"
 }
-if (($databaseExistsResult -join '').Trim() -ne '0') {
+
+$targetLiteral = $TargetDatabase.Replace("'", "''")
+$databaseExistsQuery = "SELECT 1 FROM pg_database WHERE datname = '$targetLiteral';"
+$databaseExistsResult = & $psql --host=$HostName --port=$Port --username=$Username --dbname=postgres --tuples-only --no-align --set=ON_ERROR_STOP=1 --command=$databaseExistsQuery --no-password
+if ($LASTEXITCODE -ne 0) {
+    throw "No se pudo comprobar si existe la base destino. $($databaseExistsResult -join ' ')"
+}
+if (($databaseExistsResult -join '').Trim() -eq '1') {
     throw "La base destino '$TargetDatabase' ya existe. Restaura a un nombre nuevo; el script no sobrescribe bases."
 }
 
-$verifyQuery = "RESTORE VERIFYONLY FROM DISK = N'$backupLiteral' WITH CHECKSUM;"
-$verifyResult = & $sqlcmd -S $Server -d 'master' -E -b -Q $verifyQuery
+$createResult = & $createdb --host=$HostName --port=$Port --username=$Username --no-password $TargetDatabase
 if ($LASTEXITCODE -ne 0) {
-    throw "El backup no superó RESTORE VERIFYONLY. $($verifyResult -join ' ')"
+    throw "No se pudo crear la base de destino. $($createResult -join ' ')"
 }
 
-$restoreQuery = @"
-RESTORE DATABASE [$targetIdentifier]
-FROM DISK = N'$backupLiteral'
-WITH MOVE N'$logicalDataLiteral' TO N'$dataPath',
-     MOVE N'$logicalLogLiteral' TO N'$logPath',
-     CHECKSUM, RECOVERY;
-"@
-$restoreResult = & $sqlcmd -S $Server -d 'master' -E -b -Q $restoreQuery
+$restoreResult = & $pgRestore --exit-on-error --host=$HostName --port=$Port --username=$Username --dbname=$TargetDatabase --no-password $backupPath
 if ($LASTEXITCODE -ne 0) {
-    throw "La restauración falló. Comprueba los nombres lógicos y las rutas del servidor SQL. $($restoreResult -join ' ')"
+    throw "La restauración de PostgreSQL falló. $($restoreResult -join ' ')"
 }
 
-Write-Output "Restauración completada en la base '$TargetDatabase'."
+Write-Output "Restauración completada en la base PostgreSQL '$TargetDatabase'."

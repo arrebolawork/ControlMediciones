@@ -14,6 +14,7 @@ const NormativaPage = lazy(() => import('./features/normativa/NormativaPage').th
 const InspectionPage = lazy(() => import('./features/inspections/InspectionPage').then(module => ({ default: module.InspectionPage })))
 const DashboardPage = lazy(() => import('./features/reporting/DashboardPage').then(module => ({ default: module.DashboardPage })))
 const AnalyticsPage = lazy(() => import('./features/reporting/AnalyticsPage').then(module => ({ default: module.AnalyticsPage })))
+const UsersPage = lazy(() => import('./features/users/UsersPage').then(module => ({ default: module.UsersPage })))
 
 const navigationItems = [
   { to: '/dashboard', label: 'Resumen', section: 'PRINCIPAL' },
@@ -72,7 +73,7 @@ function ApplicationRoutes() {
           <Route path="normativa" element={<Suspense fallback={<LoadingPage />}><NormativaPage session={sessionQuery.data!} /></Suspense>} />
           <Route path="seguimiento" element={<Suspense fallback={<LoadingPage />}><AnalyticsPage /></Suspense>} />
           {sessionQuery.data?.roles.includes('Administrador') && (
-            <Route path="usuarios" element={<ModulePage title="Usuarios" description="Gestiona el acceso y los roles de la aplicación." />} />
+            <Route path="usuarios" element={<Suspense fallback={<LoadingPage />}><UsersPage /></Suspense>} />
           )}
         </Route>
       </Route>

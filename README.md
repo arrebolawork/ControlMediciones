@@ -30,7 +30,7 @@ La aplicación deberá permitir consultar el histórico de mediciones, controlar
 - [x] ASP.NET Core Web API.
 - [x] Clean Architecture.
 - [x] Entity Framework Core 10.
-- [x] SQL Server.
+- [x] PostgreSQL.
 - [x] MediatR / CQRS.
 - [x] FluentValidation.
 - [x] ASP.NET Core Identity.
@@ -54,7 +54,7 @@ La solución estará dividida en cinco proyectos:
 
 1. **Domain:** entidades, objetos de valor, enumeraciones y reglas de negocio.
 2. **Application:** DTOs, Commands, Queries, validadores e interfaces de repositorios.
-3. **Persistence:** EF Core, SQL Server, configuraciones, migraciones y repositorios.
+3. **Persistence:** EF Core, PostgreSQL, configuraciones, migraciones y repositorios.
 4. **Server:** API REST, controladores, middleware, autenticación y configuración.
 5. **Client:** aplicación web desarrollada con React y TypeScript.
 
@@ -65,7 +65,7 @@ La solución estará dividida en cinco proyectos:
 - [x] Persistence implementará las interfaces definidas en Application.
 - [x] Server será el punto de entrada del backend.
 - [x] Client se comunicará exclusivamente mediante la API REST.
-- [x] No se accederá directamente a SQL Server desde el frontend.
+- [x] No se accederá directamente a PostgreSQL desde el frontend.
 - [ ] Los controladores no contendrán lógica de negocio.
 - [ ] Todas las operaciones de negocio tendrán validaciones en backend.
 - [ ] Se utilizarán DTOs para las comunicaciones entre capas.
@@ -73,18 +73,18 @@ La solución estará dividida en cinco proyectos:
 
 ### Configuración local de desarrollo
 
-El backend usa SQL Server mediante EF Core Code First. El repositorio no incluye secretos ni contraseñas; `.env.example` deja vacías las variables de Compose. Para desarrollo local con autenticación de Windows, `dotnet run` lee la conexión desde User Secrets (no carga archivos `.env`):
+El backend usa PostgreSQL mediante EF Core Code First. Instala PostgreSQL 17 o posterior (pgAdmin es opcional) y configura la cadena en User Secrets; `dotnet run` no carga archivos `.env`. El repositorio no incluye secretos ni contraseñas:
 
 ```powershell
 dotnet user-secrets init --project Backend/ControlMediciones.Server
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Database=ControlMediciones;Integrated Security=True;Encrypt=True;TrustServerCertificate=True" --project Backend/ControlMediciones.Server
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=ControlMediciones;Username=postgres;Password=TU_CONTRASEÑA" --project Backend/ControlMediciones.Server
 dotnet user-secrets set "Database:ApplyMigrations" "true" --project Backend/ControlMediciones.Server
 dotnet user-secrets set "BootstrapAdmin:Email" "admin@controlmediciones.test" --project Backend/ControlMediciones.Server
 dotnet user-secrets set "BootstrapAdmin:Password" "TestAdmin-2026!" --project Backend/ControlMediciones.Server
 dotnet user-secrets set "BootstrapAdmin:DisplayName" "Administrador" --project Backend/ControlMediciones.Server
 ```
 
-Con `Database:ApplyMigrations=true`, el arranque aplica las migraciones y crea los roles definidos; el usuario inicial se crea con rol `Administrador`. La cuenta de prueba local es `admin@controlmediciones.test` / `TestAdmin-2026!`; cambia la contraseña si el entorno se comparte. Identity requiere 12 caracteres como mínimo, mayúscula, minúscula, número y símbolo. Si tu instancia es SQL Express, sustituye `Server=localhost` por `Server=localhost\SQLEXPRESS`. Para ejecutar el backend por HTTPS y el cliente con su proxy local:
+Con `Database:ApplyMigrations=true`, el arranque crea la base si el usuario de PostgreSQL tiene permiso para hacerlo, aplica las migraciones y crea los roles definidos; el usuario bootstrap obtiene el rol `Administrador`. La cuenta de prueba local es `admin@controlmediciones.test` / `TestAdmin-2026!`; cambia la contraseña si el entorno se comparte. Identity requiere 12 caracteres como mínimo, mayúscula, minúscula, número y símbolo. Este cambio no convierte automáticamente los datos de SQL Server: la base anterior permanece intacta y PostgreSQL empieza con su propio esquema. Para ejecutar el backend por HTTPS y el cliente con su proxy local:
 
 El usuario configurado como `BootstrapAdmin:Email` se crea con rol `Administrador` y esas mismas credenciales se usan en la pantalla Login. No existe una cuenta predeterminada en producción; el test `IdentityBootstrapTests` verifica el alta explícita usando una base SQLite temporal.
 
@@ -93,11 +93,11 @@ dotnet run --project Backend/ControlMediciones.Server --launch-profile https
 npm --prefix control-mediciones-client run dev
 ```
 
-Vite sirve el cliente en `http://localhost:5173` y reenvía `/api` y `/health` a `https://localhost:7084`. `TrustServerCertificate=True` es únicamente para SQL Server local de desarrollo; producción debe usar TLS validado y un almacén de secretos gestionado.
+Vite sirve el cliente en `http://localhost:5173` y reenvía `/api` y `/health` a `https://localhost:7084`. En producción configura TLS validado para PostgreSQL y un almacén de secretos gestionado; no desactives la validación del certificado.
 
 ### Ejecución local con Docker Compose
 
-La composición de desarrollo levanta un SQL Server en contenedor, la API y el cliente Nginx. Esta ruta usa autenticación SQL (`sa`), no puede usar la autenticación de Windows de tu instancia local. Si usas Compose, copia `.env.example` a `.env` y rellena las tres variables con credenciales locales; `.env` está ignorado por Git y no debe compartirse ni usarse en producción:
+La composición de desarrollo levanta PostgreSQL 17, la API y el cliente Nginx. Copia `.env.example` a `.env` y rellena la contraseña de PostgreSQL y las credenciales bootstrap; `.env` está ignorado por Git y no debe compartirse ni usarse en producción:
 
 ```powershell
 Copy-Item .env.example .env
@@ -105,23 +105,23 @@ docker compose config
 docker compose up --build
 ```
 
-Abre `http://localhost:8080`. El API aplica las migraciones y prepara los roles al iniciar; el administrador inicial usa las credenciales de `.env`. SQL Server conserva los datos en un volumen nombrado y `docker compose down` no lo elimina. La composición es solo para desarrollo local: producción requiere TLS y secretos gestionados por el entorno de despliegue. Los archivos de contenedor están preparados, pero aún deben compilarse y probarse en una máquina con Docker instalado.
+Abre `http://localhost:8080`. El API aplica las migraciones y prepara los roles al iniciar; el administrador inicial usa las credenciales de `.env`. PostgreSQL conserva los datos en un volumen nombrado y `docker compose down` no lo elimina. La composición es solo para desarrollo local: producción requiere TLS y secretos gestionados por el entorno de despliegue.
 
-Credenciales del usuario bootstrap de desarrollo: `admin@controlmediciones.test` / `TestAdmin-2026!` (rol `Administrador`). En Compose, copia estos valores a `BOOTSTRAP_ADMIN_EMAIL` y `BOOTSTRAP_ADMIN_PASSWORD` en `.env`; `.env.example` deja los campos vacíos. Con SQL Server local Windows, configura las mismas claves `BootstrapAdmin:*` en User Secrets. Cambia la contraseña antes de compartir el entorno; no existe un usuario predeterminado en producción.
+Credenciales del usuario bootstrap de desarrollo: `admin@controlmediciones.test` / `TestAdmin-2026!` (rol `Administrador`). En Compose, copia estos valores a `BOOTSTRAP_ADMIN_EMAIL` y `BOOTSTRAP_ADMIN_PASSWORD` en `.env`; `.env.example` deja los campos vacíos. Para PostgreSQL local configura las claves `BootstrapAdmin:*` en User Secrets. Cambia la contraseña antes de compartir el entorno; no existe un usuario predeterminado en producción.
 
 ### Operación Production, backups y recuperación
 
-`appsettings.Production.json` mantiene `Database:ApplyMigrations=false` y `AllowedHosts=localhost` como valores cerrados por defecto. En Azure se deben sobrescribir `AllowedHosts` con el dominio real, configurar `ASPNETCORE_ENVIRONMENT=Production` y suministrar `ConnectionStrings__DefaultConnection`, `BootstrapAdmin__Email` y `BootstrapAdmin__Password` desde Key Vault/App Service settings; nunca desde un archivo versionado. Ejecuta las migraciones Code First en un paso de release separado antes de desplegar la API. Termina TLS en App Service/Application Gateway con certificado y dominio válidos; no uses la composición local ni `TrustServerCertificate=True` en producción.
+`appsettings.Production.json` mantiene `Database:ApplyMigrations=false` y `AllowedHosts=localhost` como valores cerrados por defecto. En Azure se deben sobrescribir `AllowedHosts` con el dominio real, configurar `ASPNETCORE_ENVIRONMENT=Production` y suministrar `ConnectionStrings__DefaultConnection`, `BootstrapAdmin__Email` y `BootstrapAdmin__Password` desde Key Vault/App Service settings; nunca desde un archivo versionado. Ejecuta las migraciones Code First en un paso de release separado antes de desplegar la API. Termina TLS en App Service/Application Gateway con certificado y dominio válidos; no uses la composición local ni desactives la validación TLS de PostgreSQL en producción.
 
-La API escribe logs estructurados en stdout y ofrece `/health/live` (proceso) y `/health/ready` (conexión SQL). Configura Azure Monitor/App Insights para recoger stdout, métricas y alertas. En Azure SQL configura backups automáticos con retención adecuada y recuperación a un punto en el tiempo. Para una instancia autogestionada en Windows con autenticación integrada, los scripts usan `sqlcmd -E`, `CHECKSUM` y `RESTORE VERIFYONLY`:
+La API escribe logs estructurados en stdout y ofrece `/health/live` (proceso) y `/health/ready` (conexión a la base de datos). Configura Azure Monitor/App Insights para recoger stdout, métricas y alertas. En Azure Database for PostgreSQL configura backups automáticos con retención adecuada y recuperación a un punto en el tiempo. Para una instancia PostgreSQL autogestionada, los scripts usan las herramientas oficiales `pg_dump` y `pg_restore`; las credenciales deben estar disponibles mediante el archivo de contraseñas de PostgreSQL o la variable de entorno `PGPASSWORD`:
 
 ```powershell
-.\scripts\backup-database.ps1 -Server localhost -Database ControlMediciones -BackupDirectory 'C:\SqlBackups'
+.\scripts\backup-database.ps1 -HostName localhost -Username postgres -Database ControlMediciones -BackupDirectory 'C:\PostgresBackups'
 
-.\scripts\restore-database.ps1 -Server localhost -BackupFile 'C:\SqlBackups\ControlMediciones_YYYYMMDD_HHmmss.bak' -TargetDatabase ControlMediciones_Recovery -LogicalDataName '<LogicalDataName>' -LogicalLogName '<LogicalLogName>' -DataDirectory 'C:\SQLData' -LogDirectory 'C:\SQLLogs'
+.\scripts\restore-database.ps1 -HostName localhost -Username postgres -BackupFile 'C:\PostgresBackups\ControlMediciones_YYYYMMDD_HHmmss.dump' -TargetDatabase ControlMediciones_Recovery
 ```
 
-El servicio de SQL Server debe poder escribir/leer las rutas indicadas; obtiene los nombres lógicos con `RESTORE FILELISTONLY`. El script de restauración verifica el backup y se niega a sobrescribir una base existente: restaura primero en una base nueva y valida allí migraciones y lecturas CRUD. Protege los `.bak` con permisos y cifrado del almacenamiento; no los guardes en el repositorio. Estos scripts y la configuración Azure están documentados, pero no se ejecutaron porque no hay `sqlcmd`, SQL Server ni Azure disponibles en este entorno.
+El script de backup valida el archivo generado y el de restauración comprueba el archivo y se niega a sobrescribir una base existente. Protege los `.dump` con permisos y cifrado del almacenamiento; no los guardes en el repositorio. Estos scripts no se ejecutaron contra una instancia real porque PostgreSQL no está instalado en este entorno.
 
 ---
 
@@ -566,7 +566,7 @@ Tareas:
 
 - [x] Crear configuración Development.
 - [ ] Crear configuración Production.
-- [x] Configurar SQL Server.
+- [x] Configurar PostgreSQL.
 - [x] Configurar cadenas de conexión seguras.
 - [ ] Crear Dockerfile del backend.
 - [ ] Crear Dockerfile del frontend si se despliega como contenedor.
@@ -609,7 +609,7 @@ npm --prefix control-mediciones-mobile test
 npm --prefix control-mediciones-mobile run start
 ```
 
-Para SQL Server local con autenticación de Windows, ejecuta el backend en Windows con la cadena `Integrated Security=True` configurada en User Secrets, no desde el contenedor. La app móvil solo consume la API HTTPS y nunca necesita la cadena de conexión SQL. `.env.example` de la raíz, en cambio, configura el SQL Server de Docker Compose con autenticación `sa`.
+Para PostgreSQL local, configura la cadena de conexión en User Secrets y ejecuta el backend en Windows; la app móvil solo consume la API HTTPS y nunca necesita credenciales de la base de datos. `.env.example` de la raíz configura el contenedor PostgreSQL de Docker Compose.
 
 El usuario de prueba sembrado por el backend es `admin@controlmediciones.test` / `TestAdmin-2026!` con rol `Administrador`; puede iniciar sesión en la app si el backend se ejecuta con el bootstrap configurado. Son valores exclusivamente locales: cámbialos antes de compartir el entorno y no los uses en producción. La base móvil usa SQLCipher y su clave se guarda en SecureStore; requiere un development build nativo, no Expo Go.
 
@@ -619,7 +619,7 @@ El usuario de prueba sembrado por el backend es `admin@controlmediciones.test` /
 
 1. Preparación de la solución y arquitectura.
 2. Diseño del modelo de dominio.
-3. Configuración de SQL Server y EF Core.
+3. Configuración de PostgreSQL y EF Core.
 4. Implementación de autenticación y autorización.
 5. Desarrollo de la gestión de obras.
 6. Desarrollo de portales y manos.
@@ -1027,6 +1027,31 @@ Se documentó cómo ejecutar localmente con autenticación integrada de Windows,
 - Probar `scripts/backup-database.ps1` y `scripts/restore-database.ps1` contra SQL Server y validar permisos/rutas del servicio.
 - Desplegar en Azure con dominio/TLS, Key Vault, monitorización y recuperación verificada.
 - Configurar un endpoint ERP real que implemente el contrato HTTPS esperado (`Idempotency-Key` y respuesta JSON con `reference`); no se inventó un proveedor.
+
+### Registro 010 - Cambio de SQL Server a PostgreSQL
+
+**Estado:** Implementado en código y validado con compilación y pruebas; no se pudo probar contra una instancia PostgreSQL real.
+
+**Descripción:**
+
+El proveedor de persistencia cambia a PostgreSQL con una migración inicial específica. La base SQL Server existente no se modifica ni se convierte automáticamente.
+
+**Implementación:**
+
+- Se cambió EF Core a Npgsql y se generó `InitialPostgreSql`; las migraciones SQL Server con marca de tiempo permanecen en el repositorio, pero están excluidas del ensamblado activo.
+- Se actualizaron `docker-compose.yml`, `.env.example`, cadenas de conexión de pruebas, instrucciones locales y producción.
+- Los scripts de respaldo y restauración ahora usan `pg_dump` y `pg_restore`, validan los archivos y no sobrescriben bases existentes.
+
+**Pruebas realizadas:**
+
+- `dotnet test ControlMediciones.sln --no-restore --configuration Release`: 31 pruebas superadas (11 unitarias y 20 de integración).
+- `dotnet ef migrations has-pending-model-changes`: sin cambios pendientes.
+- Los scripts PowerShell superaron el análisis sintáctico.
+
+**Dependencias o tareas pendientes:**
+
+- No se pudieron probar Compose, aplicar la migración o ejecutar backup/restore porque Docker y PostgreSQL no están instalados en este entorno.
+- Para ejecutar la aplicación, instala PostgreSQL, actualiza `ConnectionStrings:DefaultConnection` en User Secrets y reinicia el backend con esa conexión.
 
 ## 13.3. Plantilla para nuevos registros
 

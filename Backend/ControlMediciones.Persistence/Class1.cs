@@ -22,7 +22,7 @@ public static class DependencyInjection
             throw new InvalidOperationException("Configure ConnectionStrings:DefaultConnection mediante secretos o variables de entorno.");
         }
 
-        services.AddDbContext<ControlMedicionesDbContext>(options => options.UseSqlServer(connectionString));
+        services.AddDbContext<ControlMedicionesDbContext>(options => options.UseNpgsql(connectionString));
         services.AddIdentity<ApplicationUser, IdentityRole>(options =>
             {
                 options.User.RequireUniqueEmail = true;

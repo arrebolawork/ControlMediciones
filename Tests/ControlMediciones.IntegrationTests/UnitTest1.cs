@@ -56,12 +56,12 @@ public sealed class ApiSecurityTests
         {
             builder.UseEnvironment("Testing");
             builder.UseSetting("ConnectionStrings:DefaultConnection",
-                "Server=(localdb)\\MSSQLLocalDB;Database=ControlMedicionesTests;Trusted_Connection=True;TrustServerCertificate=True");
+                "Host=localhost;Port=5432;Database=ControlMedicionesTests;Username=postgres");
             builder.ConfigureAppConfiguration((_, configuration) =>
                 configuration.AddInMemoryCollection(new Dictionary<string, string?>
                 {
                     ["ConnectionStrings:DefaultConnection"] =
-                        "Server=(localdb)\\MSSQLLocalDB;Database=ControlMedicionesTests;Trusted_Connection=True;TrustServerCertificate=True"
+                        "Host=localhost;Port=5432;Database=ControlMedicionesTests;Username=postgres"
                 }));
         });
 

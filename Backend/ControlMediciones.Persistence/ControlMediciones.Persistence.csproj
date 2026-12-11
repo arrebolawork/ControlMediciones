@@ -6,13 +6,22 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <ProjectReference Include="..\ControlMediciones.Domain\ControlMediciones.Domain.csproj" />
     <ProjectReference Include="..\ControlMediciones.Application\ControlMediciones.Application.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="Migrations\20261211121255_InitialSchema*.cs" />
+    <Compile Remove="Migrations\20261211124820_ResidentialStateAndRooms*.cs" />
+    <Compile Remove="Migrations\20261211132042_NormativaAndInspectionHistory*.cs" />
+    <Compile Remove="Migrations\20261211132237_AllowGeneralRoomMeasurements*.cs" />
+    <Compile Remove="Migrations\20261211135403_ReportingNotificationsAndRoomTypes*.cs" />
+    <Compile Remove="Migrations\20261211143225_OfflineSyncOperations*.cs" />
   </ItemGroup>
 
   <PropertyGroup>

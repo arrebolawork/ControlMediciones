@@ -8,9 +8,9 @@ public sealed class ControlMedicionesDbContextFactory : IDesignTimeDbContextFact
     public ControlMedicionesDbContext CreateDbContext(string[] args)
     {
         var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")
-            ?? "Server=(localdb)\\MSSQLLocalDB;Database=ControlMediciones;Trusted_Connection=True;TrustServerCertificate=True";
+            ?? "Host=localhost;Port=5432;Database=ControlMediciones;Username=postgres";
         var options = new DbContextOptionsBuilder<ControlMedicionesDbContext>()
-            .UseSqlServer(connectionString)
+            .UseNpgsql(connectionString)
             .Options;
 
         return new ControlMedicionesDbContext(options);
