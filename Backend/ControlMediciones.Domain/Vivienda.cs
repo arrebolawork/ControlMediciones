@@ -53,21 +53,47 @@ public sealed class Vivienda : Entity
     public void EstablecerHabitaciones(IEnumerable<string> nombres)
     {
         ArgumentNullException.ThrowIfNull(nombres);
-        var nombresNormalizados = nombres.Select(nombre => Required(nombre, nameof(nombres), 80)).ToArray();
-        if (nombresNormalizados.Length is < 1 or > 20)
+        var tiposExistentes = Habitaciones.ToDictionary(habitacion => habitacion.Nombre,
+            habitacion => habitacion.TipoHabitacionId, StringComparer.OrdinalIgnoreCase);
+        var configuraciones = nombres.Select(nombre =>
         {
-            throw new ArgumentOutOfRangeException(nameof(nombres), "Cada vivienda debe tener entre 1 y 20 habitaciones.");
+            var nombreNormalizado = Required(nombre, nameof(nombres), 80);
+            return new ConfiguracionHabitacion(nombreNormalizado, tiposExistentes.GetValueOrDefault(nombreNormalizado));
+        }).ToArray();
+
+        EstablecerHabitaciones(configuraciones);
+    }
+
+    public void EstablecerHabitaciones(IEnumerable<ConfiguracionHabitacion> configuraciones)
+    {
+        ArgumentNullException.ThrowIfNull(configuraciones);
+        var habitacionesNormalizadas = configuraciones.Select(configuracion =>
+        {
+            ArgumentNullException.ThrowIfNull(configuracion);
+            if (configuracion.TipoHabitacionId == Guid.Empty)
+            {
+                throw new ArgumentException("El tipo de habitación debe ser válido.", nameof(configuraciones));
+            }
+
+            return new ConfiguracionHabitacion(
+                Required(configuracion.Nombre, nameof(configuraciones), 80), configuracion.TipoHabitacionId);
+        }).ToArray();
+
+        if (habitacionesNormalizadas.Length is < 1 or > 20)
+        {
+            throw new ArgumentOutOfRangeException(nameof(configuraciones), "Cada vivienda debe tener entre 1 y 20 habitaciones.");
         }
 
-        if (nombresNormalizados.Distinct(StringComparer.OrdinalIgnoreCase).Count() != nombresNormalizados.Length)
+        if (habitacionesNormalizadas.Select(habitacion => habitacion.Nombre)
+            .Distinct(StringComparer.OrdinalIgnoreCase).Count() != habitacionesNormalizadas.Length)
         {
-            throw new ArgumentException("Los nombres de las habitaciones no pueden repetirse.", nameof(nombres));
+            throw new ArgumentException("Los nombres de las habitaciones no pueden repetirse.", nameof(configuraciones));
         }
 
         Habitaciones.Clear();
-        foreach (var nombre in nombresNormalizados)
+        foreach (var habitacion in habitacionesNormalizadas)
         {
-            Habitaciones.Add(new Habitacion(Id, nombre));
+            Habitaciones.Add(new Habitacion(Id, habitacion.Nombre, habitacion.TipoHabitacionId));
         }
 
         MarkUpdated(DateTimeOffset.UtcNow);

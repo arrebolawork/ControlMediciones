@@ -2,10 +2,11 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Alert, Button, Group, Loader, Modal, Select, Stack, Text, TextInput, Textarea } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useFieldArray, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { ApiError } from '../../lib/api'
-import type { EstadoVivienda, HabitacionDto, ManoDto, PortalDto, ViviendaDto } from './types'
+import type { ManoDto, PortalDto, ViviendaDto } from './types'
+import { normativaApi } from '../normativa/normativaApi'
 import { worksApi } from './worksApi'
 
 const portalSchema = z.object({
@@ -142,18 +143,19 @@ export function ViviendaFormModal({ opened, vivienda, saving, onClose, onSubmit 
   )
 }
 
-const roomNamesSchema = z.string().superRefine((value, context) => {
-  const names = normalizedNames(value)
-  if (names.length < 1 || names.length > 20) {
-    context.addIssue({ code: 'custom', message: 'Introduce entre 1 y 20 habitaciones.' })
-  }
-  if (new Set(names.map(name => name.toLocaleLowerCase())).size !== names.length) {
-    context.addIssue({ code: 'custom', message: 'Los nombres de las habitaciones no pueden repetirse.' })
-  }
-  if (names.some(name => name.length > 80)) {
-    context.addIssue({ code: 'custom', message: 'Cada nombre admite hasta 80 caracteres.' })
+const roomConfigSchema = z.object({
+  habitaciones: z.array(z.object({
+    nombre: z.string().trim().min(1, 'El nombre es obligatorio.').max(80, 'Máximo 80 caracteres.'),
+    tipoHabitacionId: z.string(),
+  })).min(1, 'Debe haber al menos una habitación.').max(20, 'Máximo 20 habitaciones.'),
+}).superRefine((values, context) => {
+  const names = values.habitaciones.map(room => room.nombre.trim().toLocaleLowerCase())
+  if (new Set(names).size !== names.length) {
+    context.addIssue({ code: 'custom', path: ['habitaciones'], message: 'Los nombres de las habitaciones no pueden repetirse.' })
   }
 })
+
+type RoomConfigForm = z.infer<typeof roomConfigSchema>
 
 export function HabitacionesFormModal({ opened, viviendaId, viviendaName, onClose, onSubmit, saving }: {
   opened: boolean
@@ -161,34 +163,63 @@ export function HabitacionesFormModal({ opened, viviendaId, viviendaName, onClos
   viviendaName: string
   saving: boolean
   onClose: () => void
-  onSubmit: (names: string[]) => void
+  onSubmit: (habitaciones: { nombre: string; tipoHabitacionId: string | null }[]) => void
 }) {
   const roomsQuery = useQuery({
     queryKey: ['habitaciones', viviendaId],
     queryFn: () => worksApi.listHabitaciones(viviendaId),
     enabled: opened,
   })
-  const form = useForm<{ nombres: string }>({ resolver: zodResolver(z.object({ nombres: roomNamesSchema })) })
+  const typesQuery = useQuery({
+    queryKey: ['tipos-habitacion'],
+    queryFn: normativaApi.listTiposHabitacion,
+    enabled: opened,
+  })
+  const form = useForm<RoomConfigForm>({
+    resolver: zodResolver(roomConfigSchema),
+    defaultValues: { habitaciones: [{ nombre: '', tipoHabitacionId: '' }] },
+  })
+  const rooms = useFieldArray({ control: form.control, name: 'habitaciones' })
 
   useEffect(() => {
     if (opened && roomsQuery.data) {
-      form.reset({ nombres: roomsQuery.data.map(room => room.nombre).join('\n') })
+      form.reset({ habitaciones: roomsQuery.data.map(room => ({
+        nombre: room.nombre,
+        tipoHabitacionId: room.tipoHabitacionId ?? '',
+      })) })
     }
   }, [form, opened, roomsQuery.data])
 
-  const submit = form.handleSubmit(values => onSubmit(normalizedNames(values.nombres)))
+  const submit = form.handleSubmit(values => onSubmit(values.habitaciones.map(room => ({
+    nombre: room.nombre.trim(), tipoHabitacionId: room.tipoHabitacionId || null,
+  }))))
 
   return (
     <Modal opened={opened} onClose={onClose} title={`Habitaciones de ${viviendaName}`} centered>
-      {roomsQuery.isPending ? (
+      {roomsQuery.isPending || typesQuery.isPending ? (
         <div className="works-loading"><Loader color="teal" /><Text c="dimmed">Cargando habitaciones…</Text></div>
-      ) : roomsQuery.isError ? (
-        <Alert color="red" role="alert" title="No se pudieron cargar las habitaciones">{roomsError(roomsQuery.error)}</Alert>
+      ) : roomsQuery.isError || typesQuery.isError ? (
+        <Alert color="red" role="alert" title="No se pudieron cargar los datos">{roomsError(roomsQuery.error ?? typesQuery.error)}</Alert>
       ) : (
         <form onSubmit={submit} noValidate>
           <Stack gap="sm">
-            <Textarea label="Una habitación por línea" minRows={5} autosize {...form.register('nombres')}
-              error={form.formState.errors.nombres?.message} />
+            <div className="room-config-list">
+              {rooms.fields.map((field, index) => (
+                <div className="room-config-row" key={field.id}>
+                  <TextInput label={`Habitación ${index + 1}`} required {...form.register(`habitaciones.${index}.nombre`)}
+                    error={form.formState.errors.habitaciones?.[index]?.nombre?.message} />
+                  <Controller control={form.control} name={`habitaciones.${index}.tipoHabitacionId`}
+                    render={({ field: typeField }) => <Select label="Tipo" clearable placeholder="Sin tipo específico"
+                      data={typesQuery.data.filter(type => type.activo).map(type => ({ value: type.id, label: type.nombre }))}
+                      value={typeField.value || null} onChange={value => typeField.onChange(value ?? '')} />} />
+                  {rooms.fields.length > 1 && <Button className="room-remove-button" type="button" variant="subtle" color="red"
+                    aria-label={`Eliminar habitación ${index + 1}`} onClick={() => rooms.remove(index)}>Quitar</Button>}
+                </div>
+              ))}
+            </div>
+            {form.formState.errors.habitaciones?.root?.message && <Text c="red" size="xs">{form.formState.errors.habitaciones.root.message}</Text>}
+            {form.formState.errors.habitaciones?.message && <Text c="red" size="xs">{form.formState.errors.habitaciones.message}</Text>}
+            {rooms.fields.length < 20 && <Button type="button" variant="light" onClick={() => rooms.append({ nombre: '', tipoHabitacionId: '' })}>Añadir habitación</Button>}
             <Text size="xs" c="dimmed">Cambiar esta lista no modifica las mediciones históricas ya registradas.</Text>
             <FormActions saving={saving} onClose={onClose} submitLabel="Guardar habitaciones" />
           </Stack>
@@ -212,13 +243,7 @@ function optionalText(value: string): string | null {
   return trimmed || null
 }
 
-function normalizedNames(value: string): string[] {
-  return value.split('\n').map(name => name.trim()).filter(Boolean)
-}
-
 function roomsError(error: unknown): string {
   if (error instanceof ApiError) return error.message
   return 'Inténtalo de nuevo más tarde.'
 }
-
-export type { EstadoVivienda, HabitacionDto }

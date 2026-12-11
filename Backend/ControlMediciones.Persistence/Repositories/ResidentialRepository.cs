@@ -128,6 +128,7 @@ public sealed class ResidentialRepository(ControlMedicionesDbContext dbContext) 
 
     public Task<Vivienda?> GetViviendaTrackedAsync(Guid id, CancellationToken cancellationToken) =>
         dbContext.Viviendas.Include(vivienda => vivienda.Habitaciones)
+            .ThenInclude(habitacion => habitacion.TipoHabitacion)
             .SingleOrDefaultAsync(vivienda => vivienda.Id == id, cancellationToken);
 
     public Task<bool> ViviendaExistsAsync(Guid id, CancellationToken cancellationToken) =>
@@ -148,7 +149,9 @@ public sealed class ResidentialRepository(ControlMedicionesDbContext dbContext) 
         await dbContext.Habitaciones.AsNoTracking()
             .Where(habitacion => habitacion.ViviendaId == viviendaId)
             .OrderBy(habitacion => habitacion.Nombre)
-            .Select(habitacion => new HabitacionDto(habitacion.Id, habitacion.ViviendaId, habitacion.Nombre))
+            .Select(habitacion => new HabitacionDto(habitacion.Id, habitacion.ViviendaId, habitacion.Nombre,
+                habitacion.TipoHabitacionId,
+                habitacion.TipoHabitacion == null ? null : habitacion.TipoHabitacion.Nombre))
             .ToListAsync(cancellationToken);
 
     public void AddHabitaciones(IEnumerable<Habitacion> habitaciones) =>
