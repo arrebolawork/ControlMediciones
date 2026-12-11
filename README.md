@@ -12,34 +12,34 @@ La aplicación deberá permitir consultar el histórico de mediciones, controlar
 
 ### Frontend
 
-- [ ] React.
-- [ ] TypeScript.
-- [ ] Vite.
-- [ ] Tailwind CSS.
-- [ ] Mantine UI.
-- [ ] React Router.
-- [ ] TanStack Query.
-- [ ] React Hook Form.
-- [ ] Zod.
-- [ ] Vitest.
-- [ ] React Testing Library.
+- [x] React.
+- [x] TypeScript.
+- [x] Vite.
+- [x] Tailwind CSS.
+- [x] Mantine UI.
+- [x] React Router.
+- [x] TanStack Query.
+- [x] React Hook Form.
+- [x] Zod.
+- [x] Vitest.
+- [x] React Testing Library.
 
 ### Backend
 
-- [ ] .NET 10 / C#.
-- [ ] ASP.NET Core Web API.
-- [ ] Clean Architecture.
-- [ ] Entity Framework Core 10.
-- [ ] SQL Server.
-- [ ] MediatR / CQRS.
-- [ ] FluentValidation.
-- [ ] ASP.NET Core Identity.
-- [ ] OpenAPI / Swagger.
-- [ ] xUnit.
+- [x] .NET 10 / C#.
+- [x] ASP.NET Core Web API.
+- [x] Clean Architecture.
+- [x] Entity Framework Core 10.
+- [x] SQL Server.
+- [x] MediatR / CQRS.
+- [x] FluentValidation.
+- [x] ASP.NET Core Identity.
+- [x] OpenAPI / Swagger.
+- [x] xUnit.
 
 ### Infraestructura
 
-- [ ] Git.
+- [x] Git.
 - [ ] Docker.
 - [ ] Docker Compose.
 - [ ] Configuración de entornos Development y Production.
@@ -60,16 +60,50 @@ La solución estará dividida en cinco proyectos:
 
 ### Reglas arquitectónicas
 
-- [ ] Domain no tendrá dependencias externas.
-- [ ] Application dependerá exclusivamente de Domain y abstracciones necesarias.
-- [ ] Persistence implementará las interfaces definidas en Application.
-- [ ] Server será el punto de entrada del backend.
-- [ ] Client se comunicará exclusivamente mediante la API REST.
-- [ ] No se accederá directamente a SQL Server desde el frontend.
+- [x] Domain no tendrá dependencias externas.
+- [x] Application dependerá exclusivamente de Domain y abstracciones necesarias.
+- [x] Persistence implementará las interfaces definidas en Application.
+- [x] Server será el punto de entrada del backend.
+- [x] Client se comunicará exclusivamente mediante la API REST.
+- [x] No se accederá directamente a SQL Server desde el frontend.
 - [ ] Los controladores no contendrán lógica de negocio.
 - [ ] Todas las operaciones de negocio tendrán validaciones en backend.
 - [ ] Se utilizarán DTOs para las comunicaciones entre capas.
-- [ ] Se mantendrán las dependencias orientadas hacia el núcleo de la aplicación.
+- [x] Se mantendrán las dependencias orientadas hacia el núcleo de la aplicación.
+
+### Configuración local de desarrollo
+
+El backend usa SQL Server mediante EF Core Code First. No se incluyen credenciales ni cadenas de conexión en el repositorio; para desarrollo local, guarda la configuración con User Secrets:
+
+```powershell
+dotnet user-secrets init --project Backend/ControlMediciones.Server
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Database=ControlMediciones;User Id=<usuario>;Password=<contraseña>;Encrypt=True;TrustServerCertificate=True" --project Backend/ControlMediciones.Server
+dotnet user-secrets set "Database:ApplyMigrations" "true" --project Backend/ControlMediciones.Server
+dotnet user-secrets set "BootstrapAdmin:Email" "admin@empresa.es" --project Backend/ControlMediciones.Server
+dotnet user-secrets set "BootstrapAdmin:Password" "<contraseña-segura>" --project Backend/ControlMediciones.Server
+dotnet user-secrets set "BootstrapAdmin:DisplayName" "Administrador" --project Backend/ControlMediciones.Server
+```
+
+Con `Database:ApplyMigrations=true`, el arranque aplica las migraciones y crea los roles definidos; el usuario inicial solo se crea cuando se configuran el correo y la contraseña de bootstrap. La contraseña debe cumplir las reglas de Identity (12 caracteres como mínimo, mayúscula, minúscula, número y símbolo). Para ejecutar el backend por HTTPS y el cliente con su proxy local:
+
+```powershell
+dotnet run --project Backend/ControlMediciones.Server --launch-profile https
+npm --prefix control-mediciones-client run dev
+```
+
+Vite sirve el cliente en `http://localhost:5173` y reenvía `/api` y `/health` a `https://localhost:7084`. `TrustServerCertificate=True` es únicamente para SQL Server local de desarrollo; producción debe usar TLS validado y un almacén de secretos gestionado.
+
+### Ejecución local con Docker Compose
+
+La composición de desarrollo levanta SQL Server, la API y el cliente Nginx en la red local. Copia `.env.example` a `.env` y rellena las tres variables con valores aleatorios; la plantilla está vacía intencionadamente y Compose rechazará valores ausentes:
+
+```powershell
+Copy-Item .env.example .env
+docker compose config
+docker compose up --build
+```
+
+Abre `http://localhost:8080`. El API aplica las migraciones y prepara los roles al iniciar; el administrador inicial usa las credenciales de `.env`. SQL Server conserva los datos en un volumen nombrado y `docker compose down` no lo elimina. La composición es solo para desarrollo local: producción requiere TLS y secretos gestionados por el entorno de despliegue. Los archivos de contenedor están preparados, pero aún deben compilarse y probarse en una máquina con Docker instalado.
 
 ---
 
@@ -98,9 +132,9 @@ Relaciones:
 
 Tareas:
 
-- [ ] Crear entidad Obra.
-- [ ] Configurar propiedades y restricciones.
-- [ ] Implementar configuración EF Core.
+- [x] Crear entidad Obra.
+- [x] Configurar propiedades y restricciones.
+- [x] Implementar configuración EF Core.
 - [ ] Crear CreateObraCommand.
 - [ ] Crear UpdateObraCommand.
 - [ ] Crear GetObraByIdQuery.
@@ -133,8 +167,8 @@ Relaciones:
 
 Tareas:
 
-- [ ] Crear entidad Portal.
-- [ ] Configurar relación con Obra.
+- [x] Crear entidad Portal.
+- [x] Configurar relación con Obra.
 - [ ] Crear CreatePortalCommand.
 - [ ] Crear UpdatePortalCommand.
 - [ ] Crear GetPortalesByObraQuery.
@@ -164,13 +198,13 @@ Relaciones:
 
 Tareas:
 
-- [ ] Crear entidad Mano.
-- [ ] Configurar relación con Portal.
+- [x] Crear entidad Mano.
+- [x] Configurar relación con Portal.
 - [ ] Crear CreateManoCommand.
 - [ ] Crear UpdateManoCommand.
 - [ ] Crear GetManosByPortalQuery.
-- [ ] Implementar configuración de habitaciones predeterminadas.
-- [ ] Implementar validaciones.
+- [x] Implementar configuración de habitaciones predeterminadas.
+- [x] Implementar validaciones.
 - [ ] Crear endpoints REST.
 - [ ] Crear interfaz de administración de manos.
 - [ ] Permitir modificar la configuración de una mano.
@@ -197,8 +231,8 @@ Relaciones:
 
 Tareas:
 
-- [ ] Crear entidad Vivienda.
-- [ ] Configurar relación con Mano.
+- [x] Crear entidad Vivienda.
+- [x] Configurar relación con Mano.
 - [ ] Crear CreateViviendaCommand.
 - [ ] Crear UpdateViviendaCommand.
 - [ ] Crear GetViviendasByManoQuery.
@@ -230,8 +264,8 @@ Relaciones:
 
 Tareas:
 
-- [ ] Crear entidad Habitacion.
-- [ ] Configurar relación con Vivienda.
+- [x] Crear entidad Habitacion.
+- [x] Configurar relación con Vivienda.
 - [ ] Crear tipos de habitación.
 - [ ] Implementar creación automática de habitaciones desde la configuración de la mano.
 - [ ] Permitir modificar habitaciones individualmente.
@@ -403,27 +437,27 @@ Tareas:
 
 # 6. Seguridad y autenticación
 
-- [ ] Configurar ASP.NET Core Identity.
-- [ ] Crear entidad y gestión de usuarios.
-- [ ] Implementar registro de usuarios administrado.
-- [ ] Implementar inicio de sesión.
-- [ ] Implementar cierre de sesión.
-- [ ] Configurar cookies HttpOnly.
-- [ ] Configurar cookies Secure.
-- [ ] Configurar SameSite.
-- [ ] Implementar protección CSRF.
-- [ ] Implementar autorización mediante roles.
-- [ ] Crear rol Administrador.
-- [ ] Crear rol Supervisor.
-- [ ] Crear rol Técnico.
-- [ ] Crear rol Consulta.
-- [ ] Proteger todos los endpoints.
-- [ ] Implementar validaciones de permisos.
-- [ ] Configurar HTTPS.
-- [ ] Configurar gestión segura de secretos.
-- [ ] Implementar limitación de intentos de acceso.
-- [ ] Implementar gestión global de excepciones.
-- [ ] Implementar registro de eventos de seguridad.
+- [x] Configurar ASP.NET Core Identity.
+- [x] Crear entidad y gestión de usuarios.
+- [x] Implementar registro de usuarios administrado.
+- [x] Implementar inicio de sesión.
+- [x] Implementar cierre de sesión.
+- [x] Configurar cookies HttpOnly.
+- [x] Configurar cookies Secure.
+- [x] Configurar SameSite.
+- [x] Implementar protección CSRF.
+- [x] Implementar autorización mediante roles.
+- [x] Crear rol Administrador.
+- [x] Crear rol Supervisor.
+- [x] Crear rol Técnico.
+- [x] Crear rol Consulta.
+- [x] Proteger todos los endpoints.
+- [x] Implementar validaciones de permisos.
+- [x] Configurar HTTPS.
+- [x] Configurar gestión segura de secretos.
+- [x] Implementar limitación de intentos de acceso.
+- [x] Implementar gestión global de excepciones.
+- [x] Implementar registro de eventos de seguridad.
 
 ---
 
@@ -431,20 +465,20 @@ Tareas:
 
 ## 7.1. Estructura visual
 
-- [ ] Crear layout principal.
-- [ ] Crear menú lateral.
-- [ ] Crear cabecera.
-- [ ] Crear sistema de navegación.
-- [ ] Crear diseño responsive.
+- [x] Crear layout principal.
+- [x] Crear menú lateral.
+- [x] Crear cabecera.
+- [x] Crear sistema de navegación.
+- [x] Crear diseño responsive.
 - [ ] Crear componentes reutilizables.
 - [ ] Crear sistema de notificaciones.
 - [ ] Crear componentes de tablas.
 - [ ] Crear componentes de formularios.
-- [ ] Crear estados de carga y error.
+- [x] Crear estados de carga y error (sesión y acceso).
 
 ## 7.2. Páginas
 
-- [ ] Login.
+- [x] Login.
 - [ ] Dashboard.
 - [ ] Listado de obras.
 - [ ] Alta de obra.
@@ -462,12 +496,12 @@ Tareas:
 
 ## 7.3. Comunicación con backend
 
-- [ ] Crear cliente HTTP centralizado.
-- [ ] Configurar manejo global de errores.
-- [ ] Configurar autenticación mediante cookies.
-- [ ] Configurar envío de credenciales.
-- [ ] Implementar gestión de respuestas API.
-- [ ] Implementar TanStack Query.
+- [x] Crear cliente HTTP centralizado.
+- [x] Configurar manejo global de errores.
+- [x] Configurar autenticación mediante cookies.
+- [x] Configurar envío de credenciales.
+- [x] Implementar gestión de respuestas API.
+- [x] Implementar TanStack Query.
 - [ ] Implementar invalidación de caché.
 - [ ] Implementar paginación.
 - [ ] Implementar filtros y búsquedas.
@@ -478,21 +512,21 @@ Tareas:
 
 ## Backend
 
-- [ ] Pruebas unitarias de Domain.
+- [x] Pruebas unitarias de Domain.
 - [ ] Pruebas de Commands.
 - [ ] Pruebas de Queries.
-- [ ] Pruebas de validaciones.
+- [x] Pruebas de validaciones.
 - [ ] Pruebas de reglas normativas.
 - [ ] Pruebas de cálculo de resultados.
 - [ ] Pruebas de repositorios.
-- [ ] Pruebas de integración API.
+- [x] Pruebas de integración API.
 - [ ] Pruebas de autenticación y autorización.
 - [ ] Pruebas de integridad de datos.
 
 ## Frontend
 
-- [ ] Pruebas de componentes.
-- [ ] Pruebas de formularios.
+- [x] Pruebas de componentes.
+- [x] Pruebas de formularios.
 - [ ] Pruebas de navegación.
 - [ ] Pruebas de autenticación.
 - [ ] Pruebas de notificaciones.
@@ -501,10 +535,10 @@ Tareas:
 
 ## Calidad
 
-- [ ] Revisar dependencias entre proyectos.
+- [x] Revisar dependencias entre proyectos.
 - [ ] Revisar rendimiento de consultas.
-- [ ] Revisar validaciones de entrada.
-- [ ] Revisar seguridad de endpoints.
+- [x] Revisar validaciones de entrada.
+- [x] Revisar seguridad de endpoints.
 - [ ] Comprobar accesibilidad.
 - [ ] Comprobar funcionamiento responsive.
 
@@ -512,16 +546,16 @@ Tareas:
 
 # 9. Infraestructura y despliegue
 
-- [ ] Crear configuración Development.
+- [x] Crear configuración Development.
 - [ ] Crear configuración Production.
-- [ ] Configurar SQL Server.
-- [ ] Configurar cadenas de conexión seguras.
+- [x] Configurar SQL Server.
+- [x] Configurar cadenas de conexión seguras.
 - [ ] Crear Dockerfile del backend.
 - [ ] Crear Dockerfile del frontend si se despliega como contenedor.
 - [ ] Crear docker-compose.yml.
-- [ ] Configurar migraciones.
+- [x] Configurar migraciones.
 - [ ] Configurar copias de seguridad.
-- [ ] Configurar logs.
+- [x] Configurar logs.
 - [ ] Configurar monitorización.
 - [ ] Preparar despliegue en Azure.
 - [ ] Configurar HTTPS y dominio.
@@ -599,13 +633,13 @@ No se marcará ninguna tarea como completada hasta haber comprobado su funcionam
 
 | Fase | Descripción                    | Estado    |
 | ---- | ------------------------------ | --------- |
-| 1    | Preparación del entorno        | Pendiente |
-| 2    | Creación de proyectos .NET     | Pendiente |
-| 3    | Referencias entre proyectos    | Pendiente |
-| 4    | Configuración interna .NET     | Pendiente |
-| 5    | Creación del frontend React    | Pendiente |
-| 6    | Proyectos de pruebas           | Pendiente |
-| 7    | Base de datos y comunicación   | Pendiente |
+| 1    | Preparación del entorno        | Completado |
+| 2    | Creación de proyectos .NET     | Completado |
+| 3    | Referencias entre proyectos    | Completado |
+| 4    | Configuración interna .NET     | Completado |
+| 5    | Creación del frontend React    | Completado |
+| 6    | Proyectos de pruebas           | Completado |
+| 7    | Base de datos y comunicación   | En progreso |
 | 8    | Primera funcionalidad completa | Pendiente |
 
 ## 13.2. Historial de implementación
@@ -644,33 +678,107 @@ Se ha definido la arquitectura inicial del proyecto mediante Clean Architecture,
 
 ### Registro 002 - Preparación del entorno
 
-**Estado:** Pendiente.
+**Estado:** Completado.
 
 **Descripción:**
 
+Se verificaron las herramientas de desarrollo y se estableció el flujo Git solicitado: commit inicial en `main`, rama `develop` y rama de tarea independiente, sin avanzar `main`.
+
 **Implementación:**
+
+- .NET SDK 10.0.401, Node.js 24.21.0, npm 11.19.0 y EF Core Tools 10.0.16.
+- Se documentó la configuración local con User Secrets y se excluyó `.tools/` del control de versiones.
 
 **Archivos creados o modificados:**
 
+- `.gitignore`.
+- `README.md`.
+- `.junie/plans/control-mediciones-mvp.md`.
+
 **Pruebas realizadas:**
 
+- Verificación de las versiones instaladas y del historial/ramas Git.
+
 **Decisiones técnicas:**
+
+- No guardar cadenas de conexión ni credenciales en archivos versionados.
 
 ---
 
 ### Registro 003 - Creación de la solución .NET
 
-**Estado:** Pendiente.
+**Estado:** Completado (estructura existente, verificada).
 
 **Descripción:**
 
+Se comprobó la solución .NET 10 existente y el sentido de las referencias entre Domain, Application, Persistence y Server.
+
 **Implementación:**
+
+- La solución mantiene los cuatro proyectos backend y los dos proyectos xUnit.
+- La solución completa compila y sus pruebas unitarias/de integración se ejecutan correctamente.
 
 **Archivos creados o modificados:**
 
+- `ControlMediciones.sln`.
+- `Backend/ControlMediciones.*/*.csproj`.
+- `Tests/ControlMediciones.*Tests/*.csproj`.
+
 **Pruebas realizadas:**
 
+- `dotnet test ControlMediciones.sln`.
+
 **Decisiones técnicas:**
+
+- Se conserva la estructura Clean Architecture existente, sin crear servicios independientes.
+
+---
+
+### Registro 004 - Plataforma Code First, seguridad y shell responsive
+
+**Estado:** Parcial; las imágenes y Compose están definidos, pero la verificación en contenedores está bloqueada porque Docker no está instalado.
+
+**Descripción:**
+
+Se preparó la persistencia inicial Code First, la autenticación por cookies y una SPA navegable con rutas protegidas. Este registro no da por completados los CRUD funcionales del backlog.
+
+**Implementación:**
+
+- Se modelaron Obra, Portal, Mano, Vivienda y Habitación con restricciones de dominio y configuración EF Core; se añadió la migración `InitialSchema` para SQL Server e Identity.
+- Se configuraron MediatR, FluentValidation, Identity, los roles acordados, limitación de intentos, cookies `HttpOnly`/`Secure`/`SameSite`, CSRF, HTTPS, autorización por defecto y errores globales.
+- Se añadieron login/logout, consulta de sesión y endpoints de administración de usuarios limitados al rol Administrador.
+- El cliente tiene acceso validado, navegación protegida, shell responsive, cliente HTTP con cookies/CSRF, Tailwind y Vitest/Testing Library.
+- Se documentó el arranque local sin guardar secretos; Vite reenvía `/api` y `/health` al servidor HTTPS.
+- Se añadieron `Dockerfile` multietapa para API y cliente, `docker-compose.yml`, Nginx y plantillas de entorno sin credenciales.
+
+**Archivos creados o modificados:**
+
+- `Backend/ControlMediciones.Domain/` (entidades y reglas iniciales).
+- `Backend/ControlMediciones.Application/` (CQRS, validación y contratos de usuarios).
+- `Backend/ControlMediciones.Persistence/` (DbContext, Identity, configuraciones y migración).
+- `Backend/ControlMediciones.Server/Program.cs` y `Security/`.
+- `Tests/ControlMediciones.UnitTests/` y `Tests/ControlMediciones.IntegrationTests/`.
+- `control-mediciones-client/src/`, `vite.config.ts`, `package.json` y `package-lock.json`.
+- `README.md` y `.gitignore`.
+- `.dockerignore`, `.env.example`, `docker-compose.yml`, `Backend/ControlMediciones.Server/Dockerfile` y `control-mediciones-client/Dockerfile`/`nginx.conf`.
+
+**Pruebas realizadas:**
+
+- `dotnet test ControlMediciones.sln`: 8 pruebas superadas (5 unitarias y 3 de integración).
+- `npm --prefix control-mediciones-client run build`, `run lint` y `run test`: correctos; 2 pruebas Vitest superadas.
+- `dotnet-ef migrations has-pending-model-changes`: sin cambios pendientes.
+- `dotnet list ControlMediciones.sln package --vulnerable --include-transitive`: sin paquetes vulnerables.
+
+**Decisiones técnicas:**
+
+- EF Core Code First es la fuente del esquema; `Database:ApplyMigrations` permite controlar la migración inicial durante el arranque.
+- El acceso administrativo inicial requiere credenciales configuradas explícitamente; no se crea una contraseña predeterminada.
+
+**Dependencias o tareas pendientes:**
+
+- La migración no se aplicó contra una base real: no hay una cadena de conexión de desarrollo configurada y `localhost:1433` no acepta conexiones en este entorno.
+- `docker` y `docker compose` no están instalados; no se pudieron validar `docker compose config`, los builds ni el arranque de contenedores.
+- Las páginas de negocio y sus endpoints CRUD, las pruebas de autorización por rol y la comprobación visual en 360 px quedan para las siguientes entregas.
 
 ---
 

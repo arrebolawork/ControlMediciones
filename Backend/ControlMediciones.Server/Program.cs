@@ -1,41 +1,222 @@
+using System.Threading.RateLimiting;
+using ControlMediciones.Application;
+using ControlMediciones.Application.Security;
+using ControlMediciones.Application.Users;
+using ControlMediciones.Persistence;
+using ControlMediciones.Persistence.Identity;
+using ControlMediciones.Server.Security;
+using FluentValidation;
+using MediatR;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+builder.Services.AddProblemDetails();
+builder.Services.AddApplication();
+builder.Services.AddScoped<IValidator<LoginRequest>, LoginRequestValidator>();
+builder.Services.AddPersistence(builder.Configuration);
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "X-CSRF-TOKEN";
+    options.Cookie.Name = "__Host-ControlMediciones.Antiforgery";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.SameSite = SameSiteMode.Strict;
+    options.Cookie.Path = "/";
+});
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.Name = "__Host-ControlMediciones.Auth";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.Path = "/";
+    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    options.SlidingExpiration = true;
+    options.Events.OnRedirectToLogin = context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return Task.CompletedTask;
+    };
+});
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddPolicy("login", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 5,
+            Window = TimeSpan.FromMinutes(15),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        await context.HttpContext.Response.WriteAsJsonAsync(new ProblemDetails
+        {
+            Type = "about:blank",
+            Title = "Demasiados intentos de acceso.",
+            Status = StatusCodes.Status429TooManyRequests,
+            Detail = "Espere antes de volver a intentarlo."
+        }, cancellationToken: cancellationToken);
+    };
+});
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+if (!app.Environment.IsEnvironment("Testing"))
 {
-    app.MapOpenApi();
+    await IdentityInitializer.InitializeAsync(app.Services, app.Configuration,
+        app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("IdentityInitializer"),
+        builder.Configuration.GetValue<bool>("Database:ApplyMigrations"));
+}
+
+app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
+{
+    var exception = context.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerFeature>()?.Error;
+    var logger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("GlobalExceptionHandler");
+    logger.LogError(exception, "Error no controlado atendiendo {Method} {Path}",
+        context.Request.Method, context.Request.Path);
+
+    if (exception is ValidationException validationException)
+    {
+        var errors = validationException.Errors
+            .GroupBy(error => error.PropertyName)
+            .ToDictionary(group => group.Key, group => group.Select(error => error.ErrorMessage).Distinct().ToArray());
+        context.Response.StatusCode = StatusCodes.Status400BadRequest;
+        await Results.ValidationProblem(errors).ExecuteAsync(context);
+        return;
+    }
+
+    context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+    await Results.Problem(
+        type: "about:blank",
+        title: "Se produjo un error interno.",
+        statusCode: StatusCodes.Status500InternalServerError).ExecuteAsync(context);
+}));
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
 }
 
 app.UseHttpsRedirection();
+app.UseRouting();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseMiddleware<AntiforgeryGuardMiddleware>();
+app.UseAuthorization();
 
-var summaries = new[]
+if (app.Environment.IsDevelopment())
 {
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
+    app.MapOpenApi().AllowAnonymous();
+}
 
-app.MapGet("/weatherforecast", () =>
+app.MapGet("/health/live", () => Results.Ok(new { status = "healthy" })).AllowAnonymous();
+
+app.MapGet("/api/auth/csrf", (HttpContext context, IAntiforgery antiforgery) =>
 {
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast");
+    context.Response.Headers.CacheControl = "no-store";
+    var tokens = antiforgery.GetAndStoreTokens(context);
+    return Results.Ok(new { token = tokens.RequestToken });
+}).AllowAnonymous();
+
+app.MapPost("/api/auth/login", async (LoginRequest request, IValidator<LoginRequest> validator,
+    SignInManager<ApplicationUser> signInManager, UserManager<ApplicationUser> userManager,
+    ILogger<Program> logger, HttpContext context, CancellationToken cancellationToken) =>
+{
+    var validation = await validator.ValidateAsync(request, cancellationToken);
+    if (!validation.IsValid)
+    {
+        return Results.ValidationProblem(validation.Errors
+            .GroupBy(error => error.PropertyName)
+            .ToDictionary(group => group.Key, group => group.Select(error => error.ErrorMessage).ToArray()));
+    }
+
+    var signIn = await signInManager.PasswordSignInAsync(request.Email, request.Password,
+        request.RememberMe, lockoutOnFailure: true);
+    if (!signIn.Succeeded)
+    {
+        logger.LogWarning("Intento de autenticación rechazado desde {RemoteAddress}",
+            context.Connection.RemoteIpAddress?.ToString());
+        return Results.Unauthorized();
+    }
+
+    var user = await userManager.FindByEmailAsync(request.Email);
+    if (user is null)
+    {
+        await signInManager.SignOutAsync();
+        return Results.Unauthorized();
+    }
+
+    var roles = await userManager.GetRolesAsync(user);
+    logger.LogInformation("Autenticación correcta para el usuario {UserId}", user.Id);
+    return Results.Ok(new AuthSession(user.Id, user.Email ?? string.Empty, user.DisplayName, roles));
+}).AllowAnonymous().RequireRateLimiting("login");
+
+app.MapPost("/api/auth/logout", async (SignInManager<ApplicationUser> signInManager) =>
+{
+    await signInManager.SignOutAsync();
+    return Results.NoContent();
+});
+
+app.MapGet("/api/auth/me", async (HttpContext context, UserManager<ApplicationUser> userManager) =>
+{
+    var user = await userManager.GetUserAsync(context.User);
+    if (user is null)
+    {
+        return Results.Unauthorized();
+    }
+
+    var roles = await userManager.GetRolesAsync(user);
+    return Results.Ok(new AuthSession(user.Id, user.Email ?? string.Empty, user.DisplayName, roles));
+});
+
+var userEndpoints = app.MapGroup("/api/users")
+    .RequireAuthorization(policy => policy.RequireRole(RoleNames.Administrator));
+userEndpoints.MapGet("", async (ISender sender, CancellationToken cancellationToken) =>
+    Results.Ok(await sender.Send(new ListUsersQuery(), cancellationToken)));
+userEndpoints.MapPost("", async (CreateUserCommand command, ISender sender, CancellationToken cancellationToken) =>
+{
+    var result = await sender.Send(command, cancellationToken);
+    return result.Succeeded
+        ? Results.Created($"/api/users/{result.User!.Id}", result.User)
+        : Results.ValidationProblem(new Dictionary<string, string[]> { ["user"] = result.Errors.ToArray() });
+});
 
 app.Run();
 
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
+public sealed record LoginRequest(string Email, string Password, bool RememberMe);
+
+public sealed class LoginRequestValidator : AbstractValidator<LoginRequest>
 {
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
+    public LoginRequestValidator()
+    {
+        RuleFor(request => request.Email).NotEmpty().EmailAddress().MaximumLength(256);
+        RuleFor(request => request.Password).NotEmpty().MaximumLength(128);
+    }
+}
+
+public sealed record AuthSession(string Id, string Email, string DisplayName, IEnumerable<string> Roles);
+
+public partial class Program
+{
 }

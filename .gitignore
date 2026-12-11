@@ -12,6 +12,7 @@
 [Rr]elease/
 artifacts/
 *.log
+.tools/
 
 # Node.js
 node_modules/
