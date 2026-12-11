@@ -1,12 +1,29 @@
+# Control de versiones y configuración local
 .git/
-.junie/
-Tests/
-Tests copy/
-control-mediciones-client/
+.github/
+.vs/
+.vscode/
+*.user
+*.suo
+
+# Artefactos .NET
 **/bin/
 **/obj/
+**/TestResults/
+
+# Frontend y dependencias Node
+control-mediciones-client/
 **/node_modules/
 **/dist/
+
+# Tests no necesarios para publicar el servidor
+Tests/
+
+# Secretos y configuración local
 .env
 .env.*
 !.env.example
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db

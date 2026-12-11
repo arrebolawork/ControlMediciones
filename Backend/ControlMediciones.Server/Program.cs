@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -30,6 +31,41 @@ builder.Services.AddApplication();
 builder.Services.AddHttpClient<IErpAdapter, HttpErpAdapter>(client => client.Timeout = TimeSpan.FromSeconds(30));
 builder.Services.AddScoped<IValidator<LoginRequest>, LoginRequestValidator>();
 builder.Services.AddPersistence(builder.Configuration);
+builder.Services.AddCors(options =>
+{
+    var frontendOrigin = builder.Configuration["Frontend:Origin"];
+
+    if (string.IsNullOrWhiteSpace(frontendOrigin))
+    {
+        if (builder.Environment.IsProduction())
+        {
+            throw new InvalidOperationException(
+                "Configure Frontend:Origin con el dominio HTTPS del frontend.");
+        }
+
+        frontendOrigin = "http://localhost:5173";
+    }
+
+    options.AddPolicy("Frontend", policy =>
+    {
+        policy.WithOrigins(frontendOrigin.TrimEnd('/'))
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials();
+    });
+});
+
+// Render termina HTTPS en su proxy y reenvía X-Forwarded-* al contenedor.
+// Se confía en el proxy de la plataforma; el contenedor no debe exponerse
+// directamente fuera de Render.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders =
+        ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 1;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 builder.Services.AddAntiforgery(options =>
 {
     options.HeaderName = "X-CSRF-TOKEN";
@@ -96,6 +132,8 @@ builder.Services.AddRateLimiter(options =>
 });
 
 var app = builder.Build();
+
+app.UseForwardedHeaders();
 
 if (!app.Environment.IsEnvironment("Testing"))
 {
@@ -168,6 +206,7 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseRouting();
+app.UseCors("Frontend");
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseMiddleware<AntiforgeryGuardMiddleware>();
@@ -197,7 +236,7 @@ app.MapGet("/health/ready", async (ControlMedicionesDbContext dbContext, ILogger
     }
     catch (Exception exception)
     {
-        logger.LogError(exception, "La comprobación de disponibilidad no pudo conectar con SQL Server.");
+        logger.LogError(exception, "La comprobación de disponibilidad no pudo conectar con PostgreSQL.");
     }
 
     return Results.Problem(
