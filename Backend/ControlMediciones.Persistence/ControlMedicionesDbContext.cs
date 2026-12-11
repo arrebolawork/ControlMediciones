@@ -34,6 +34,8 @@ public sealed class ControlMedicionesDbContext(DbContextOptions<ControlMedicione
 
     public DbSet<Notificacion> Notificaciones => Set<Notificacion>();
 
+    public DbSet<OperacionSincronizacion> OperacionesSincronizacion => Set<OperacionSincronizacion>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);

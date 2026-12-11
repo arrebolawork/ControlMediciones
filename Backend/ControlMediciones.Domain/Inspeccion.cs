@@ -42,6 +42,8 @@ public sealed class Inspeccion : Entity
 
     public EstadoInspeccion Estado { get; private set; }
 
+    public int Revision { get; private set; }
+
     public Vivienda? Vivienda { get; private set; }
 
     public VersionNormativa? VersionNormativa { get; private set; }
@@ -91,6 +93,23 @@ public sealed class Inspeccion : Entity
 
         MarkUpdated(actualizadoEnUtc);
         return Estado;
+    }
+
+    public int IncrementarRevision(DateTimeOffset actualizadoEnUtc)
+    {
+        if (actualizadoEnUtc.Offset != TimeSpan.Zero)
+        {
+            throw new ArgumentException("La fecha debe estar expresada en UTC.", nameof(actualizadoEnUtc));
+        }
+
+        if (Revision == int.MaxValue)
+        {
+            throw new InvalidOperationException("Se alcanzó el límite de revisiones de la inspección.");
+        }
+
+        Revision++;
+        MarkUpdated(actualizadoEnUtc);
+        return Revision;
     }
 
     private static string Required(string value, string parameter, int maxLength)

@@ -1,4 +1,5 @@
 using ControlMediciones.Application.Inspections;
+using ControlMediciones.Application.Common;
 using ControlMediciones.Domain;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,10 +12,38 @@ public sealed class InspectionRepository(ControlMedicionesDbContext dbContext) :
         await dbContext.Inspecciones.AsNoTracking()
             .Where(inspeccion => inspeccion.ViviendaId == viviendaId)
             .OrderByDescending(inspeccion => inspeccion.Fecha)
-            .ThenByDescending(inspeccion => inspeccion.CreadaEnUtc)
+            .ThenByDescending(inspeccion => inspeccion.Id)
             .Select(inspeccion => new InspeccionListDto(
                 inspeccion.Id,
                 inspeccion.ViviendaId,
+                inspeccion.Vivienda!.Mano!.Portal!.ObraId,
+                inspeccion.Vivienda.Mano.Portal.Obra!.Nombre,
+                inspeccion.Vivienda.Mano.Portal.Nombre,
+                inspeccion.Vivienda.Planta,
+                inspeccion.Vivienda.Puerta,
+                inspeccion.VersionNormativaCodigo,
+                inspeccion.Fecha,
+                inspeccion.TecnicoId,
+                inspeccion.Estado,
+                inspeccion.Mediciones.Count,
+                inspeccion.Mediciones.Count(medicion => medicion.Valor.HasValue),
+                inspeccion.CreadaEnUtc))
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<InspeccionListDto>> GetInspeccionesByTecnicoAsync(string tecnicoId,
+        CancellationToken cancellationToken) =>
+        await dbContext.Inspecciones.AsNoTracking()
+            .Where(inspeccion => inspeccion.TecnicoId == tecnicoId)
+            .OrderByDescending(inspeccion => inspeccion.Fecha)
+            .ThenByDescending(inspeccion => inspeccion.Id)
+            .Select(inspeccion => new InspeccionListDto(
+                inspeccion.Id,
+                inspeccion.ViviendaId,
+                inspeccion.Vivienda!.Mano!.Portal!.ObraId,
+                inspeccion.Vivienda.Mano.Portal.Obra!.Nombre,
+                inspeccion.Vivienda.Mano.Portal.Nombre,
+                inspeccion.Vivienda.Planta,
+                inspeccion.Vivienda.Puerta,
                 inspeccion.VersionNormativaCodigo,
                 inspeccion.Fecha,
                 inspeccion.TecnicoId,
@@ -29,6 +58,7 @@ public sealed class InspectionRepository(ControlMedicionesDbContext dbContext) :
             .Where(inspeccion => inspeccion.Id == id)
             .Select(inspeccion => new InspeccionDto(
                 inspeccion.Id,
+                inspeccion.Revision,
                 inspeccion.ViviendaId,
                 inspeccion.TecnicoId,
                 inspeccion.Fecha,
@@ -65,6 +95,11 @@ public sealed class InspectionRepository(ControlMedicionesDbContext dbContext) :
             .ThenInclude(inspeccion => inspeccion!.Mediciones)
             .SingleOrDefaultAsync(medicion => medicion.Id == id, cancellationToken);
 
+    public Task<OperacionSincronizacion?> GetSyncOperationAsync(Guid operationId, string userId,
+        CancellationToken cancellationToken) =>
+        dbContext.OperacionesSincronizacion.SingleOrDefaultAsync(operation => operation.OperationId == operationId
+            && operation.UserId == userId, cancellationToken);
+
     public async Task AddInspeccionAsync(Inspeccion inspeccion, CancellationToken cancellationToken)
     {
         await dbContext.Inspecciones.AddAsync(inspeccion, cancellationToken);
@@ -73,6 +108,11 @@ public sealed class InspectionRepository(ControlMedicionesDbContext dbContext) :
     public async Task AddAuditEntryAsync(AuditEntry entry, CancellationToken cancellationToken)
     {
         await dbContext.Auditoria.AddAsync(entry, cancellationToken);
+    }
+
+    public async Task AddSyncOperationAsync(OperacionSincronizacion operation, CancellationToken cancellationToken)
+    {
+        await dbContext.OperacionesSincronizacion.AddAsync(operation, cancellationToken);
     }
 
     public async Task<IReadOnlyList<AuditEntryDto>?> GetAuditoriaAsync(Guid inspeccionId,
@@ -100,6 +140,15 @@ public sealed class InspectionRepository(ControlMedicionesDbContext dbContext) :
         return entries.OrderByDescending(entry => entry.OccurredAtUtc).ToArray();
     }
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken) =>
-        dbContext.SaveChangesAsync(cancellationToken);
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            throw new ConcurrencyConflictException("La inspección fue modificada por otra operación.", exception);
+        }
+    }
 }

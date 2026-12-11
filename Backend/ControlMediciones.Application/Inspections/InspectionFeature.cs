@@ -30,6 +30,22 @@ public sealed class GetInspeccionesByViviendaQueryHandler(
     }
 }
 
+public sealed record GetInspeccionesByTecnicoQuery(string TecnicoId)
+    : IRequest<IReadOnlyList<InspeccionListDto>>;
+
+public sealed class GetInspeccionesByTecnicoQueryValidator : AbstractValidator<GetInspeccionesByTecnicoQuery>
+{
+    public GetInspeccionesByTecnicoQueryValidator() => RuleFor(query => query.TecnicoId).NotEmpty().MaximumLength(256);
+}
+
+public sealed class GetInspeccionesByTecnicoQueryHandler(IInspectionRepository inspections)
+    : IRequestHandler<GetInspeccionesByTecnicoQuery, IReadOnlyList<InspeccionListDto>>
+{
+    public Task<IReadOnlyList<InspeccionListDto>> Handle(GetInspeccionesByTecnicoQuery request,
+        CancellationToken cancellationToken) =>
+        inspections.GetInspeccionesByTecnicoAsync(request.TecnicoId, cancellationToken);
+}
+
 public sealed record CreateInspeccionCommand(Guid ViviendaId, DateOnly Fecha, string TecnicoId)
     : IRequest<InspeccionDto?>;
 
@@ -159,6 +175,7 @@ public sealed class UpdateMedicionCommandHandler(IInspectionRepository inspectio
         var auditEntry = medicion.ActualizarValor(request.Valor, request.ActorId,
             request.Observaciones, DateTimeOffset.UtcNow);
         var estadoNuevo = inspeccion.RecalcularEstado(DateTimeOffset.UtcNow);
+        inspeccion.IncrementarRevision(DateTimeOffset.UtcNow);
         await inspections.AddAuditEntryAsync(auditEntry, cancellationToken);
 
         if (estadoAnterior != estadoNuevo)

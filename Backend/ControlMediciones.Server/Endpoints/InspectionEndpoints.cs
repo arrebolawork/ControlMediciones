@@ -15,6 +15,18 @@ public static class InspectionEndpoints
             return inspections is null ? Results.NotFound() : Results.Ok(inspections);
         });
 
+        endpoints.MapGet("/api/tecnicos/me/inspecciones", async (HttpContext context, ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return Results.Unauthorized();
+            }
+
+            return Results.Ok(await sender.Send(new GetInspeccionesByTecnicoQuery(userId), cancellationToken));
+        });
+
         endpoints.MapPost("/api/viviendas/{viviendaId:guid}/inspecciones", async (Guid viviendaId,
             CreateInspeccionRequest request, HttpContext context, ISender sender,
             CancellationToken cancellationToken) =>
@@ -60,6 +72,28 @@ public static class InspectionEndpoints
             return inspection is null ? Results.NotFound() : Results.Ok(inspection);
         }).RequireAuthorization("ManageInspections");
 
+        endpoints.MapPost("/api/sync/mediciones", async (SyncMeasurementRequest request,
+            HttpContext context, ISender sender, CancellationToken cancellationToken) =>
+        {
+            var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return Results.Unauthorized();
+            }
+
+            var result = await sender.Send(new SincronizarMedicionCommand(request.OperationId,
+                request.InspectionId, request.MeasurementId, request.ExpectedRevision, request.Valor,
+                request.Observaciones, userId), cancellationToken);
+            return result.Resultado switch
+            {
+                ResultadoSincronizacion.Aplicada => Results.Ok(result),
+                ResultadoSincronizacion.Repetida => Results.Ok(result),
+                ResultadoSincronizacion.Conflicto => Results.Conflict(result),
+                ResultadoSincronizacion.NoEncontrada => Results.NotFound(result),
+                _ => Results.Problem(statusCode: StatusCodes.Status500InternalServerError)
+            };
+        }).RequireAuthorization("ManageInspections");
+
         return endpoints;
     }
 }
@@ -67,3 +101,11 @@ public static class InspectionEndpoints
 public sealed record CreateInspeccionRequest(DateOnly Fecha);
 
 public sealed record UpdateMedicionRequest(decimal? Valor, string? Observaciones);
+
+public sealed record SyncMeasurementRequest(
+    Guid OperationId,
+    Guid InspectionId,
+    Guid MeasurementId,
+    int ExpectedRevision,
+    decimal? Valor,
+    string? Observaciones);

@@ -20,6 +20,7 @@ public sealed record MedicionDto(
 
 public sealed record InspeccionDto(
     Guid Id,
+    int Revision,
     Guid ViviendaId,
     string TecnicoId,
     DateOnly Fecha,
@@ -32,6 +33,11 @@ public sealed record InspeccionDto(
 public sealed record InspeccionListDto(
     Guid Id,
     Guid ViviendaId,
+    Guid ObraId,
+    string ObraNombre,
+    string PortalNombre,
+    int Planta,
+    string Puerta,
     string VersionNormativa,
     DateOnly Fecha,
     string TecnicoId,
@@ -54,15 +60,23 @@ public interface IInspectionRepository
     Task<IReadOnlyList<InspeccionListDto>> GetInspeccionesByViviendaAsync(Guid viviendaId,
         CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<InspeccionListDto>> GetInspeccionesByTecnicoAsync(string tecnicoId,
+        CancellationToken cancellationToken);
+
     Task<InspeccionDto?> GetInspeccionDtoAsync(Guid id, CancellationToken cancellationToken);
 
     Task<Inspeccion?> GetInspeccionTrackedAsync(Guid id, CancellationToken cancellationToken);
 
     Task<Medicion?> GetMedicionTrackedAsync(Guid id, CancellationToken cancellationToken);
 
+    Task<OperacionSincronizacion?> GetSyncOperationAsync(Guid operationId, string userId,
+        CancellationToken cancellationToken);
+
     Task AddInspeccionAsync(Inspeccion inspeccion, CancellationToken cancellationToken);
 
     Task AddAuditEntryAsync(AuditEntry entry, CancellationToken cancellationToken);
+
+    Task AddSyncOperationAsync(OperacionSincronizacion operation, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<AuditEntryDto>?> GetAuditoriaAsync(Guid inspeccionId, CancellationToken cancellationToken);
 

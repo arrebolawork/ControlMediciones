@@ -132,14 +132,14 @@ La API produce resúmenes trazables y la web permite supervisar avance, avisos e
 - Generar informes PDF, exportaciones Excel y actas de inspección; procesar tareas asíncronas y validar contenidos/permisos con pruebas.
 - Después conectar dashboard, gráficos, filtros, centro de notificaciones e informes en la web responsive, incluyendo estados de carga/error/vacío y pruebas de viewport.
 
-### * Step 6: Incorporar movilidad offline, adjuntos y firma
+### ! Step 6: Incorporar movilidad offline, adjuntos y firma
 Los técnicos pueden registrar inspecciones sin conexión, sincronizarlas de forma segura y asociar fotografías y firmas.
 - Implementar en backend contratos de sincronización, claves de idempotencia, control de versiones y resolución explícita de conflictos.
 - Crear la aplicación móvil de técnicos con persistencia local y cola offline; sincronizar con la misma API sin duplicar operaciones ni perder trazabilidad.
 - Añadir fotografías y firmas digitales asociadas a inspecciones, con almacenamiento protegido y control de permisos.
 - Probar sincronización repetible, recuperación de conexión, duplicados, conflictos, adjuntos y firmas; documentar en el `README.md` únicamente las capacidades verificadas.
 
-###   Step 7: Completar integraciones y operación de producción
+### * Step 7: Completar integraciones y operación de producción
 Las integraciones externas y el despliegue quedan aislados, configurables, observables y recuperables.
 - Implementar la integración empresarial indicada en el README mediante adaptadores/contratos backend, con autorización, trazabilidad y pruebas de integración sin acoplar el dominio a un proveedor.
 - Completar configuración Development/Production, contenedores, migraciones Code First, despliegue Azure, HTTPS/dominio, logs y monitorización.

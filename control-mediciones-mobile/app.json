@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "ControlMediciones Técnico",
+    "slug": "control-mediciones-mobile",
+    "scheme": "controlmediciones",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.controlmediciones.mobile"
+    },
+    "android": {
+      "package": "com.controlmediciones.mobile"
+    },
+    "plugins": [
+      ["expo-sqlite", { "useSQLCipher": true }],
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "ControlMediciones necesita acceso a las fotos para adjuntarlas a una inspección.",
+          "cameraPermission": "ControlMediciones necesita acceso a la cámara para tomar fotos de una inspección."
+        }
+      ]
+    ]
+  }
+}

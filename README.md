@@ -73,18 +73,20 @@ La solución estará dividida en cinco proyectos:
 
 ### Configuración local de desarrollo
 
-El backend usa SQL Server mediante EF Core Code First. No se incluyen credenciales ni cadenas de conexión en el repositorio; para desarrollo local, guarda la configuración con User Secrets:
+El backend usa SQL Server mediante EF Core Code First. El repositorio no incluye secretos ni credenciales de producción; `.env.example` solo contiene valores públicos de prueba para el Compose local. Para desarrollo con `dotnet run`, guarda la cadena de conexión y las credenciales en User Secrets:
 
 ```powershell
 dotnet user-secrets init --project Backend/ControlMediciones.Server
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Database=ControlMediciones;User Id=<usuario>;Password=<contraseña>;Encrypt=True;TrustServerCertificate=True" --project Backend/ControlMediciones.Server
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Database=ControlMediciones;Integrated Security=True;Encrypt=True;TrustServerCertificate=True" --project Backend/ControlMediciones.Server
 dotnet user-secrets set "Database:ApplyMigrations" "true" --project Backend/ControlMediciones.Server
-dotnet user-secrets set "BootstrapAdmin:Email" "admin@empresa.es" --project Backend/ControlMediciones.Server
-dotnet user-secrets set "BootstrapAdmin:Password" "<contraseña-segura>" --project Backend/ControlMediciones.Server
+dotnet user-secrets set "BootstrapAdmin:Email" "admin@controlmediciones.test" --project Backend/ControlMediciones.Server
+dotnet user-secrets set "BootstrapAdmin:Password" "TestAdmin-2026!" --project Backend/ControlMediciones.Server
 dotnet user-secrets set "BootstrapAdmin:DisplayName" "Administrador" --project Backend/ControlMediciones.Server
 ```
 
-Con `Database:ApplyMigrations=true`, el arranque aplica las migraciones y crea los roles definidos; el usuario inicial solo se crea cuando se configuran el correo y la contraseña de bootstrap. La contraseña debe cumplir las reglas de Identity (12 caracteres como mínimo, mayúscula, minúscula, número y símbolo). Para ejecutar el backend por HTTPS y el cliente con su proxy local:
+Con `Database:ApplyMigrations=true`, el arranque aplica las migraciones y crea los roles definidos; el usuario inicial se crea con rol `Administrador`. La cuenta de prueba local es `admin@controlmediciones.test` / `TestAdmin-2026!`; cambia la contraseña si el entorno se comparte. Identity requiere 12 caracteres como mínimo, mayúscula, minúscula, número y símbolo. Si tu instancia es SQL Express, sustituye `Server=localhost` por `Server=localhost\SQLEXPRESS`. Para ejecutar el backend por HTTPS y el cliente con su proxy local:
+
+El usuario configurado como `BootstrapAdmin:Email` se crea con rol `Administrador` y esas mismas credenciales se usan en la pantalla Login. No existe una cuenta predeterminada en producción; el test `IdentityBootstrapTests` verifica el alta explícita usando una base SQLite temporal.
 
 ```powershell
 dotnet run --project Backend/ControlMediciones.Server --launch-profile https
@@ -95,7 +97,7 @@ Vite sirve el cliente en `http://localhost:5173` y reenvía `/api` y `/health` a
 
 ### Ejecución local con Docker Compose
 
-La composición de desarrollo levanta SQL Server, la API y el cliente Nginx en la red local. Copia `.env.example` a `.env` y rellena las tres variables con valores aleatorios; la plantilla está vacía intencionadamente y Compose rechazará valores ausentes:
+La composición de desarrollo levanta un SQL Server en contenedor, la API y el cliente Nginx. Esta ruta usa autenticación SQL (`sa`), no puede usar la autenticación de Windows de tu instancia local. Copia `.env.example` a `.env` solo si quieres usar Compose; el ejemplo contiene credenciales conocidas exclusivamente para desarrollo local. `.env` está ignorado por Git y no debe compartirse ni usarse en producción:
 
 ```powershell
 Copy-Item .env.example .env
@@ -104,6 +106,8 @@ docker compose up --build
 ```
 
 Abre `http://localhost:8080`. El API aplica las migraciones y prepara los roles al iniciar; el administrador inicial usa las credenciales de `.env`. SQL Server conserva los datos en un volumen nombrado y `docker compose down` no lo elimina. La composición es solo para desarrollo local: producción requiere TLS y secretos gestionados por el entorno de despliegue. Los archivos de contenedor están preparados, pero aún deben compilarse y probarse en una máquina con Docker instalado.
+
+Usuario de prueba del `.env.example`: `admin@controlmediciones.test` / `TestAdmin-2026!` (rol `Administrador`). `MSSQL_SA_PASSWORD` es la contraseña local de SQL Server; cambia todas las claves antes de compartir el entorno. La misma cuenta se crea al iniciar por primera vez con la base configurada; no existe un usuario predeterminado en producción.
 
 ---
 
@@ -567,9 +571,9 @@ Tareas:
 
 Estas funcionalidades no son necesarias para la primera versión, pero la arquitectura debe permitir incorporarlas.
 
-- [ ] Aplicación móvil para técnicos.
-- [ ] Funcionamiento offline durante las inspecciones.
-- [ ] Sincronización de mediciones cuando vuelva la conexión.
+- [x] Aplicación móvil para técnicos.
+- [x] Funcionamiento offline durante las inspecciones.
+- [x] Sincronización ordenada e idempotente de mediciones al recuperar conexión.
 - [ ] Adjuntar fotografías a las inspecciones.
 - [ ] Generar informes PDF.
 - [ ] Exportar resultados a Excel.
@@ -578,6 +582,22 @@ Estas funcionalidades no son necesarias para la primera versión, pero la arquit
 - [ ] Envío automático de informes.
 - [ ] Histórico comparativo de obras.
 - [ ] Integración con otros sistemas empresariales.
+
+### Configuración de la app móvil técnica
+
+La app móvil usa `.env.example` dentro de `control-mediciones-mobile/` únicamente para conocer el origen HTTPS de la API. Copia el ejemplo y reemplaza la URL por una dirección HTTPS accesible desde el dispositivo y con certificado confiable:
+
+```powershell
+Copy-Item control-mediciones-mobile/.env.example control-mediciones-mobile/.env
+npm --prefix control-mediciones-mobile install
+npm --prefix control-mediciones-mobile run typecheck
+npm --prefix control-mediciones-mobile test
+npm --prefix control-mediciones-mobile run start
+```
+
+Para SQL Server local con autenticación de Windows, ejecuta el backend en Windows con la cadena `Integrated Security=True` configurada en User Secrets, no desde el contenedor. La app móvil solo consume la API HTTPS y nunca necesita la cadena de conexión SQL. `.env.example` de la raíz, en cambio, configura el SQL Server de Docker Compose con autenticación `sa`.
+
+El usuario de prueba sembrado por el backend es `admin@controlmediciones.test` / `TestAdmin-2026!` con rol `Administrador`; puede iniciar sesión en la app si el backend se ejecuta con el bootstrap configurado. Son valores exclusivamente locales: cámbialos antes de compartir el entorno y no los uses en producción. La base móvil usa SQLCipher y su clave se guarda en SecureStore; requiere un development build nativo, no Expo Go.
 
 ---
 
@@ -749,7 +769,7 @@ Se preparó la persistencia inicial Code First, la autenticación por cookies y 
 - Se añadieron login/logout, consulta de sesión y endpoints de administración de usuarios limitados al rol Administrador.
 - El cliente tiene acceso validado, navegación protegida, shell responsive, cliente HTTP con cookies/CSRF, Tailwind y Vitest/Testing Library.
 - Se documentó el arranque local sin guardar secretos; Vite reenvía `/api` y `/health` al servidor HTTPS.
-- Se añadieron `Dockerfile` multietapa para API y cliente, `docker-compose.yml`, Nginx y plantillas de entorno sin credenciales.
+- Se añadieron `Dockerfile` multietapa para API y cliente, `docker-compose.yml`, Nginx y una plantilla `.env.example` con valores solo para pruebas locales.
 
 **Archivos creados o modificados:**
 
@@ -917,6 +937,50 @@ Se incorporaron agregados de seguimiento con la última inspección por vivienda
 - Los gráficos/estadísticas aún requieren revisión visual en escritorio y viewport de 360 px.
 
 ---
+
+### Registro 008 - Cliente móvil offline y sincronización idempotente
+
+**Estado:** Parcial; cola offline, revisiones y resolución explícita por descarte están implementadas, pero adjuntos, firma y ejecución en dispositivo siguen pendientes.
+
+**Descripción:**
+
+Se creó el cliente técnico Expo, con inspecciones asignadas, caché SQLCipher y sincronización ordenada con la API mediante claves idempotentes y control de revisión.
+
+**Implementación:**
+
+- El backend acepta operaciones con `OperationId` y `ExpectedRevision`; las repetidas no duplican cambios y las revisiones obsoletas devuelven conflicto con la revisión actual.
+- La app guarda credenciales/cookies y la clave de la base cifrada en SecureStore; mediciones y operaciones pendientes quedan en SQLite.
+- Al recuperar conectividad se drena la cola secuencialmente; una operación repetida se reconcilia, un fallo de red pausa el envío y los conflictos bloquean nuevas ediciones hasta que el técnico descarte explícitamente la cola y recargue el servidor.
+- Se añadió lista de inspecciones asignadas y estados de sincronización; `.env.example` móvil solo requiere la URL HTTPS de la API.
+- El administrador bootstrap de pruebas usa `admin@controlmediciones.test` / `TestAdmin-2026!` con rol `Administrador`; para SQL local con autenticación Windows, la cadena se configura mediante User Secrets, no mediante el `.env` de Compose.
+
+**Archivos creados o modificados:**
+
+- `Backend/ControlMediciones.Domain/OperacionSincronizacion.cs` e `Inspeccion.cs`.
+- `Backend/ControlMediciones.Application/Inspections/SyncFeature.cs` y los contratos/repositorios de inspección.
+- `Backend/ControlMediciones.Persistence/Repositories/InspectionRepository.cs`, `Configurations/InspectionConfiguration.cs` y `Migrations/`.
+- `Backend/ControlMediciones.Server/Endpoints/InspectionEndpoints.cs`.
+- `Tests/ControlMediciones.IntegrationTests/SyncOperationTests.cs` y `IdentityBootstrapTests.cs`.
+- `control-mediciones-mobile/` (Expo, cliente seguro, SQLite/SQLCipher y cola offline).
+- `.env.example`, `README.md` y `.junie/plans/control-mediciones-mvp.md`.
+
+**Pruebas realizadas:**
+
+- `dotnet test ControlMediciones.sln --no-restore`: 28 pruebas superadas (11 unitarias y 17 de integración).
+- `npm --prefix control-mediciones-client run build`, `run lint` y `run test`: correctos; 6 pruebas Vitest superadas.
+- `npm --prefix control-mediciones-mobile run typecheck` y `test`: correctos; 2 pruebas del motor de sincronización superadas.
+- `npm --prefix control-mediciones-mobile audit`: 0 vulnerabilidades; Expo `install --check`: dependencias compatibles; `expo export --platform android`: bundle JS generado.
+
+**Decisiones técnicas:**
+
+- Las operaciones se identifican por usuario y `OperationId`; la revisión esperada se compara en la API y el token de concurrencia protege escrituras simultáneas.
+- El centro de conflicto exige una decisión del técnico; en esta versión la resolución descarta cambios pendientes y descarga el estado del servidor, sin combinación automática.
+
+**Dependencias o tareas pendientes:**
+
+- Añadir carga/sincronización de fotografías, firma digital y adjuntos locales.
+- No se generó un APK ni se instaló en un dispositivo Android/iOS; SQLCipher requiere un development build nativo, no Expo Go.
+- La sincronización se probó en SQLite y en el motor aislado, pero falta verificar el flujo en un dispositivo conectado a una API HTTPS real.
 
 ## 13.3. Plantilla para nuevos registros
 
