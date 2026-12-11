@@ -19,6 +19,18 @@ public sealed class ApiSecurityTests
     }
 
     [Fact]
+    public async Task ClientRoutesServeTheSpaShellWithoutAuthentication()
+    {
+        using var factory = CreateFactory();
+        using var client = CreateClient(factory);
+
+        var response = await client.GetAsync("/cuenta/seguridad");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("ControlMediciones test client", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task ApiRequiresAnAuthenticatedSession()
     {
         using var factory = CreateFactory();
@@ -84,6 +96,7 @@ public sealed class ApiSecurityTests
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Testing");
+            builder.UseSetting(WebHostDefaults.WebRootKey, Path.Combine(AppContext.BaseDirectory, "wwwroot"));
             builder.UseSetting("ConnectionStrings:DefaultConnection",
                 "Host=localhost;Port=5432;Database=ControlMedicionesTests;Username=postgres");
             builder.ConfigureAppConfiguration((_, configuration) =>

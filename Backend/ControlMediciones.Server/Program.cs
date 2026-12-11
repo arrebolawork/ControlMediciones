@@ -207,6 +207,8 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseRouting();
+app.UseDefaultFiles();
+app.UseStaticFiles();
 app.UseCors("Frontend");
 app.UseRateLimiter();
 app.UseAuthentication();
@@ -347,6 +349,8 @@ userEndpoints.MapPost("", async (CreateUserCommand command, ISender sender, Canc
         ? Results.Created($"/api/users/{result.User!.Id}", result.User)
         : Results.ValidationProblem(new Dictionary<string, string[]> { ["user"] = result.Errors.ToArray() });
 });
+
+app.MapFallbackToFile("index.html").AllowAnonymous();
 
 app.Run();
 

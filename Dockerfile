@@ -1,3 +1,11 @@
+FROM node:24-alpine AS client-build
+WORKDIR /client
+
+COPY control-mediciones-client/package.json control-mediciones-client/package-lock.json ./
+RUN npm ci
+COPY control-mediciones-client/ ./
+RUN npm run build
+
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
@@ -11,6 +19,7 @@ RUN dotnet restore Backend/ControlMediciones.Server/ControlMediciones.Server.csp
 
 # Copiar el código fuente de los cuatro proyectos.
 COPY Backend/ Backend/
+COPY --from=client-build /client/dist Backend/ControlMediciones.Server/wwwroot
 
 RUN dotnet publish Backend/ControlMediciones.Server/ControlMediciones.Server.csproj \
     --configuration Release \

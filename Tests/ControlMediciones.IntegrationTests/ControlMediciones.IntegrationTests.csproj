@@ -24,4 +24,8 @@
     <ProjectReference Include="..\..\Backend\ControlMediciones.Server\ControlMediciones.Server.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="wwwroot\index.html" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

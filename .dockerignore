@@ -12,7 +12,6 @@
 **/TestResults/
 
 # Frontend y dependencias Node
-control-mediciones-client/
 **/node_modules/
 **/dist/
 
