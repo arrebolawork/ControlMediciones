@@ -1,6 +1,7 @@
 using System.Threading.RateLimiting;
 using System.Text.Json.Serialization;
 using ControlMediciones.Application;
+using ControlMediciones.Application.Common;
 using ControlMediciones.Application.Security;
 using ControlMediciones.Application.Users;
 using ControlMediciones.Persistence;
@@ -114,6 +115,17 @@ app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
             .ToDictionary(group => group.Key, group => group.Select(error => error.ErrorMessage).Distinct().ToArray());
         context.Response.StatusCode = StatusCodes.Status400BadRequest;
         await Results.ValidationProblem(errors).ExecuteAsync(context);
+        return;
+    }
+
+    if (exception is ConcurrencyConflictException)
+    {
+        context.Response.StatusCode = StatusCodes.Status409Conflict;
+        await Results.Problem(
+            type: "about:blank",
+            title: "La inspección ha cambiado.",
+            statusCode: StatusCodes.Status409Conflict,
+            detail: "Recarga los datos y vuelve a resolver el conflicto.").ExecuteAsync(context);
         return;
     }
 

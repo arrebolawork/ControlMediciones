@@ -20,11 +20,19 @@ dist/
 dist-ssr/
 coverage/
 .npm/
+.expo/
+web-build/
+**/android/
+**/ios/
 
 # Variables de entorno y secretos
 .env
 .env.*
 !.env.example
+*.jks
+*.keystore
+*.p8
+*.p12
 
 # Editores
 .idea/

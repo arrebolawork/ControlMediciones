@@ -4,6 +4,15 @@ export type EstadoInspeccion = 'Incompleta' | 'Favorable' | 'Desfavorable'
 
 export type ResultadoMedicion = 'Pendiente' | 'Favorable' | 'Desfavorable' | 'Incompleta'
 
+export type ResultadoSincronizacion = 'Aplicada' | 'Repetida' | 'Conflicto' | 'NoEncontrada'
+
+export interface SyncMeasurementResult {
+  resultado: ResultadoSincronizacion
+  inspectionId: string
+  revisionActual: number
+  inspeccion: InspeccionDto | null
+}
+
 export interface InspeccionListDto {
   id: string
   viviendaId: string
@@ -35,6 +44,7 @@ export interface MedicionDto {
 
 export interface InspeccionDto {
   id: string
+  revision: number
   viviendaId: string
   tecnicoId: string
   fecha: string
@@ -75,6 +85,20 @@ export const inspectionsApi = {
     return apiRequest<InspeccionDto>(`/api/mediciones/${encodeURIComponent(id)}`, {
       method: 'PUT',
       body: JSON.stringify({ valor, observaciones }),
+    })
+  },
+
+  syncMedicion(input: {
+    operationId: string
+    inspectionId: string
+    measurementId: string
+    expectedRevision: number
+    valor: number | null
+    observaciones: string | null
+  }) {
+    return apiRequest<SyncMeasurementResult>('/api/sync/mediciones', {
+      method: 'POST',
+      body: JSON.stringify(input),
     })
   },
 

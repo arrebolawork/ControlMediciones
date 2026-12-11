@@ -82,6 +82,7 @@ public sealed class InspeccionConfiguration : IEntityTypeConfiguration<Inspeccio
         builder.Property(inspeccion => inspeccion.TecnicoId).HasMaxLength(256).IsRequired();
         builder.Property(inspeccion => inspeccion.VersionNormativaCodigo).HasMaxLength(40).IsRequired();
         builder.Property(inspeccion => inspeccion.Estado).HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(inspeccion => inspeccion.Revision).IsConcurrencyToken();
         builder.Property(inspeccion => inspeccion.CreadaEnUtc).IsRequired();
         builder.Property(inspeccion => inspeccion.CreatedAtUtc).IsRequired();
         builder.HasIndex(inspeccion => new { inspeccion.ViviendaId, inspeccion.Fecha });
@@ -145,5 +146,19 @@ public sealed class AuditEntryConfiguration : IEntityTypeConfiguration<AuditEntr
         builder.Property(entry => entry.CreatedAtUtc).IsRequired();
         builder.HasIndex(entry => new { entry.EntityType, entry.EntityId, entry.OccurredAtUtc });
         builder.HasIndex(entry => new { entry.ActorId, entry.OccurredAtUtc });
+    }
+}
+
+public sealed class SyncOperationConfiguration : IEntityTypeConfiguration<OperacionSincronizacion>
+{
+    public void Configure(EntityTypeBuilder<OperacionSincronizacion> builder)
+    {
+        builder.ToTable("OperacionesSincronizacion");
+        builder.HasKey(operation => operation.Id);
+        builder.Property(operation => operation.UserId).HasMaxLength(256).IsRequired();
+        builder.Property(operation => operation.AppliedAtUtc).IsRequired();
+        builder.Property(operation => operation.CreatedAtUtc).IsRequired();
+        builder.HasIndex(operation => new { operation.UserId, operation.OperationId }).IsUnique();
+        builder.HasIndex(operation => operation.InspectionId);
     }
 }
