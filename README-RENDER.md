@@ -12,7 +12,7 @@ Configura en Render (no las guardes en Git):
 
 - `ASPNETCORE_ENVIRONMENT=Production`
 - `Frontend__Origin=https://TU-FRONTEND.onrender.com`
-- `ConnectionStrings__DefaultConnection=Host=...;Port=5432;Database=...;Username=...;Password=...;SSL Mode=Require`
+- `ConnectionStrings__DefaultConnection=Host=TU_HOST_INTERNO;Port=5432;Database=TU_BASE_DE_DATOS;Username=TU_USUARIO;Password=TU_PASSWORD;SSL Mode=Require`
 - `Database__ApplyMigrations=true` para el primer despliegue con base de datos vacía.
 - `BootstrapAdmin__Email=correo-del-administrador`
 - `BootstrapAdmin__Password=contraseña-segura-larga`
