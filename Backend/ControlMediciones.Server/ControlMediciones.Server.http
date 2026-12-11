@@ -1,0 +1,6 @@
+@ControlMediciones.Server_HostAddress = http://localhost:5173
+
+GET {{ControlMediciones.Server_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

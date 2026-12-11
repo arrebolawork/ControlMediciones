@@ -1,0 +1,40 @@
+﻿# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# .NET
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+artifacts/
+*.log
+
+# Node.js
+node_modules/
+dist/
+dist-ssr/
+coverage/
+.npm/
+
+# Variables de entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Editores
+.idea/
+.vscode/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Archivos temporales
+*.tmp
+*.temp
+*.bak
