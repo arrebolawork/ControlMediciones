@@ -98,4 +98,110 @@ public sealed class ResidentialRepositoryTests
 
         await Assert.ThrowsAsync<DbUpdateException>(() => dbContext.SaveChangesAsync());
     }
+
+    [Fact]
+    public async Task ChecklistPersistsCompletionIndependentlyForEachDwelling()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<ControlMedicionesDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using (var dbContext = new ControlMedicionesDbContext(options))
+        {
+            await dbContext.Database.EnsureCreatedAsync();
+            var obra = new Obra("Obra checklist");
+            var portal = new Portal(obra.Id, "Portal checklist");
+            var mano = new Mano(portal.Id, "Mano checklist", 1);
+            var vivienda = new Vivienda(mano.Id, 1, "A");
+            var otraVivienda = new Vivienda(mano.Id, 1, "B");
+            dbContext.AddRange(obra, portal, mano, vivienda, otraVivienda);
+            await dbContext.SaveChangesAsync();
+
+            var repository = new PuestaMarchaRepository(dbContext);
+            var handler = new GetChecklistPuestaMarchaQueryHandler(repository);
+            var checklist = await handler.Handle(new GetChecklistPuestaMarchaQuery(vivienda.Id),
+                CancellationToken.None);
+
+            Assert.NotNull(checklist);
+            Assert.Equal(8, checklist.Count);
+            Assert.All(checklist, tarea => Assert.False(tarea.Completada));
+
+            var clave = CatalogoPuestaMarcha.Tareas[0].Clave;
+            var updated = await new ActualizarTareaPuestaMarchaCommandHandler(repository).Handle(
+                new ActualizarTareaPuestaMarchaCommand(vivienda.Id, clave, true), CancellationToken.None);
+            Assert.True(updated);
+
+            await using var reloadedContext = new ControlMedicionesDbContext(options);
+            var reloadedRepository = new PuestaMarchaRepository(reloadedContext);
+            var updatedChecklist = await new GetChecklistPuestaMarchaQueryHandler(reloadedRepository).Handle(
+                new GetChecklistPuestaMarchaQuery(vivienda.Id), CancellationToken.None);
+            var separateChecklist = await new GetChecklistPuestaMarchaQueryHandler(reloadedRepository).Handle(
+                new GetChecklistPuestaMarchaQuery(otraVivienda.Id), CancellationToken.None);
+
+            Assert.NotNull(updatedChecklist);
+            Assert.True(updatedChecklist.Single(tarea => tarea.Clave == clave).Completada);
+            Assert.NotNull(separateChecklist);
+            Assert.All(separateChecklist, tarea => Assert.False(tarea.Completada));
+            Assert.Null(await reloadedRepository.GetEstadosAsync(Guid.NewGuid(), CancellationToken.None));
+            Assert.False(await reloadedRepository.ActualizarEstadoAsync(Guid.NewGuid(), clave, true,
+                CancellationToken.None));
+        }
+    }
+
+    [Fact]
+    public async Task ChecklistRejectsUnknownTaskKeys()
+    {
+        var validator = new ActualizarTareaPuestaMarchaCommandValidator();
+
+        var result = await validator.ValidateAsync(
+            new ActualizarTareaPuestaMarchaCommand(Guid.NewGuid(), "tarea-desconocida", true));
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, error => error.PropertyName == nameof(ActualizarTareaPuestaMarchaCommand.Clave));
+    }
+
+    [Fact]
+    public async Task WorkNotesKeepAuthorAndHistoryIndependentFromWorkObservations()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<ControlMedicionesDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var dbContext = new ControlMedicionesDbContext(options);
+        await dbContext.Database.EnsureCreatedAsync();
+        var obra = new Obra("Obra con notas", observaciones: "Observación actual");
+        dbContext.Obras.Add(obra);
+        await dbContext.SaveChangesAsync();
+
+        var repository = new NotasObraRepository(dbContext);
+        var handler = new CrearNotaObraCommandHandler(repository);
+        var primeraNota = await handler.Handle(
+            new CrearNotaObraCommand(obra.Id, "usuario-1", "Ana", "Primera nota"), CancellationToken.None);
+        var segundaNota = await handler.Handle(
+            new CrearNotaObraCommand(obra.Id, "usuario-2", "Luis", "Segunda nota"), CancellationToken.None);
+
+        obra.Actualizar(obra.Nombre, obra.Cliente, obra.Direccion, obra.FechaInicio, obra.FechaLimiteEntrega,
+            EstadoObra.EnCurso, "Observación actualizada");
+        await dbContext.SaveChangesAsync();
+
+        var notas = await new GetNotasObraQueryHandler(repository).Handle(
+            new GetNotasObraQuery(obra.Id), CancellationToken.None);
+
+        Assert.NotNull(primeraNota);
+        Assert.NotNull(segundaNota);
+        Assert.NotNull(notas);
+        Assert.Equal(2, notas.Count);
+        Assert.Equal(notas.OrderByDescending(nota => nota.FechaUtc).ThenByDescending(nota => nota.Id)
+            .Select(nota => nota.Id), notas.Select(nota => nota.Id));
+        Assert.Contains(notas, nota => nota.Contenido == "Primera nota" && nota.Autor == "Ana");
+        Assert.Contains(notas, nota => nota.Contenido == "Segunda nota" && nota.Autor == "Luis");
+        Assert.All(notas, nota => Assert.Equal(TimeSpan.Zero, nota.FechaUtc.Offset));
+        Assert.Equal("Observación actualizada", obra.Observaciones);
+        Assert.Equal(2, await dbContext.NotasObra.CountAsync(nota => nota.ObraId == obra.Id));
+        Assert.Contains("usuario-1", await dbContext.NotasObra.AsNoTracking()
+            .Select(nota => nota.AutorId).ToArrayAsync());
+        Assert.Null(await repository.GetByObraAsync(Guid.NewGuid(), CancellationToken.None));
+    }
 }

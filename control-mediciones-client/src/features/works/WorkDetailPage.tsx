@@ -1,4 +1,4 @@
-import { Badge, Button, Group, Loader, Modal, Pagination, Paper, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Badge, Button, Checkbox, Group, Loader, Modal, Pagination, Paper, Stack, Text, Textarea, TextInput, Title } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -19,7 +19,9 @@ export function WorkDetailPage({ session }: { session: AuthSession }) {
   const [formOpened, setFormOpened] = useState(false)
   const [portalFormOpened, setPortalFormOpened] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [notaContenido, setNotaContenido] = useState('')
   const canManage = session.roles.includes('Administrador') || session.roles.includes('Supervisor')
+  const canUpdateChecklist = session.roles.some(role => ['Administrador', 'Supervisor', 'Técnico'].includes(role))
 
   const obraQuery = useQuery({
     queryKey: ['obra', obraId],
@@ -29,6 +31,11 @@ export function WorkDetailPage({ session }: { session: AuthSession }) {
   const portalesQuery = useQuery({
     queryKey: ['portales', obraId],
     queryFn: () => worksApi.listPortales(obraId),
+    enabled: Boolean(obraId),
+  })
+  const notasQuery = useQuery({
+    queryKey: ['notas-obra', obraId],
+    queryFn: () => worksApi.listNotas(obraId),
     enabled: Boolean(obraId),
   })
   const portalStatisticsQuery = useQuery({
@@ -64,6 +71,15 @@ export function WorkDetailPage({ session }: { session: AuthSession }) {
       notify('Portal creado correctamente.', 'success')
     },
     onError: error => setActionError(errorMessage(error)),
+  })
+
+  const createNotaMutation = useMutation({
+    mutationFn: (contenido: string) => worksApi.createNota(obraId, contenido),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['notas-obra', obraId] })
+      setNotaContenido('')
+      notify('Nota guardada correctamente.', 'success')
+    },
   })
 
   if (obraQuery.isPending) {
@@ -109,6 +125,56 @@ export function WorkDetailPage({ session }: { session: AuthSession }) {
           <Text className="summary-value">{obra.viviendaCount}</Text>
         </Paper>
       </div>
+
+      <section className="work-notes-section" aria-labelledby="work-notes-title">
+        <div className="residential-section-heading">
+          <div>
+            <Title id="work-notes-title" order={2}>Notas de la obra</Title>
+            <Text c="dimmed" size="sm" mt={4}>Recordatorios guardados con autor y fecha; no modifican las observaciones generales.</Text>
+          </div>
+        </div>
+        <Paper radius="md" p="md" withBorder>
+          <form onSubmit={event => {
+            event.preventDefault()
+            const contenido = notaContenido.trim()
+            if (contenido) createNotaMutation.mutate(contenido)
+          }}>
+            <Stack gap="sm">
+              <Textarea label="Nueva nota" placeholder="Escribe un recordatorio para la obra…" maxLength={2000}
+                minRows={3} autosize value={notaContenido} disabled={createNotaMutation.isPending}
+                onChange={event => setNotaContenido(event.currentTarget.value)} />
+              {createNotaMutation.isError && <TimedAlert>
+                No se pudo guardar la nota: {errorMessage(createNotaMutation.error)}
+              </TimedAlert>}
+              <Group justify="flex-end">
+                <Button type="submit" loading={createNotaMutation.isPending}
+                  disabled={!notaContenido.trim() || createNotaMutation.isPending}>Guardar nota</Button>
+              </Group>
+            </Stack>
+          </form>
+        </Paper>
+        <div className="work-notes-history" aria-live="polite">
+          {notasQuery.isPending ? <LoadingState message="Cargando notas de la obra…" /> : notasQuery.isError ? (
+            <TimedAlert title="No se pudo cargar el historial de notas" resetKey={notasQuery.errorUpdatedAt}>
+              {errorMessage(notasQuery.error)}
+              <Button variant="subtle" size="xs" mt="xs" onClick={() => void notasQuery.refetch()}>Reintentar</Button>
+            </TimedAlert>
+          ) : notasQuery.data.length === 0 ? (
+            <Paper className="works-empty-state" radius="md" p="md" withBorder>
+              <Text c="dimmed">Todavía no hay notas guardadas para esta obra.</Text>
+            </Paper>
+          ) : (
+            <Stack gap="sm">
+              {notasQuery.data.map(nota => (
+                <Paper key={nota.id} className="work-note" radius="md" p="md" withBorder>
+                  <Text>{nota.contenido}</Text>
+                  <Text c="dimmed" size="xs" mt="sm">{nota.autor} · {formatDateTime(nota.fechaUtc)}</Text>
+                </Paper>
+              ))}
+            </Stack>
+          )}
+        </div>
+      </section>
 
       {portalStatisticsQuery.isError && <TimedAlert mb="md" resetKey={portalStatisticsQuery.errorUpdatedAt}>
         No se pudieron cargar las estadísticas por portal: {errorMessage(portalStatisticsQuery.error)}
@@ -161,6 +227,7 @@ export function WorkDetailPage({ session }: { session: AuthSession }) {
         <div className="portal-list">
           {portalesQuery.data.map(portal => (
             <PortalCard key={portal.id} portal={portal} obraId={obraId} canManage={canManage}
+              canUpdateChecklist={canUpdateChecklist}
               onError={setActionError} onChanged={() => {
                 void queryClient.invalidateQueries({ queryKey: ['obra', obraId] })
                 void queryClient.invalidateQueries({ queryKey: ['obras'] })
@@ -181,10 +248,11 @@ export function WorkDetailPage({ session }: { session: AuthSession }) {
   )
 }
 
-function PortalCard({ portal, obraId, canManage, onError, onChanged }: {
+function PortalCard({ portal, obraId, canManage, canUpdateChecklist, onError, onChanged }: {
   portal: PortalDto
   obraId: string
   canManage: boolean
+  canUpdateChecklist: boolean
   onError: (message: string) => void
   onChanged: () => void
 }) {
@@ -349,6 +417,7 @@ function PortalCard({ portal, obraId, canManage, onError, onChanged }: {
               <div className="dwelling-grid">
                 {viviendasQuery.data.items.map(vivienda => (
                   <DwellingCard key={vivienda.id} vivienda={vivienda} canManage={canManage}
+                    canUpdateChecklist={canUpdateChecklist}
                     onEdit={() => setViviendaForm({ manoId: vivienda.manoId, vivienda })}
                     onEditRooms={() => setRoomsVivienda(vivienda)}
                     onDelete={() => setViviendaDelete(vivienda)} />
@@ -386,13 +455,27 @@ function PortalCard({ portal, obraId, canManage, onError, onChanged }: {
   )
 }
 
-function DwellingCard({ vivienda, canManage, onEdit, onEditRooms, onDelete }: {
+function DwellingCard({ vivienda, canManage, canUpdateChecklist, onEdit, onEditRooms, onDelete }: {
   vivienda: ViviendaDto
   canManage: boolean
+  canUpdateChecklist: boolean
   onEdit: () => void
   onEditRooms: () => void
   onDelete: () => void
 }) {
+  const queryClient = useQueryClient()
+  const checklistQuery = useQuery({
+    queryKey: ['puesta-marcha', vivienda.id],
+    queryFn: () => worksApi.getChecklistPuestaMarcha(vivienda.id),
+  })
+  const updateChecklistMutation = useMutation({
+    mutationFn: ({ clave, completada }: { clave: string; completada: boolean }) =>
+      worksApi.updateChecklistPuestaMarcha(vivienda.id, clave, completada),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['puesta-marcha', vivienda.id] })
+    },
+  })
+
   return (
     <div className="dwelling-card">
       <div className="dwelling-card-top">
@@ -403,6 +486,32 @@ function DwellingCard({ vivienda, canManage, onEdit, onEditRooms, onDelete }: {
       <Button component={Link} to={`/viviendas/${vivienda.id}/inspecciones`} size="xs" variant="light" fullWidth>
         Inspecciones
       </Button>
+      <section className="dwelling-checklist" aria-label={`Puesta en marcha de la vivienda ${vivienda.planta}º ${vivienda.puerta}`}>
+        <Title order={4}>Checklist de puesta en marcha</Title>
+        {checklistQuery.isPending ? <LoadingState message="Cargando checklist de puesta en marcha…" /> : checklistQuery.isError ? (
+          <TimedAlert title="No se pudo cargar el checklist" resetKey={checklistQuery.errorUpdatedAt}>
+            {errorMessage(checklistQuery.error)}
+            <Button variant="subtle" size="xs" mt="xs" onClick={() => void checklistQuery.refetch()}>Reintentar</Button>
+          </TimedAlert>
+        ) : checklistQuery.data.length === 0 ? (
+          <Text c="dimmed" size="sm">No hay tareas de puesta en marcha disponibles.</Text>
+        ) : (
+          <Stack gap="xs">
+            {checklistQuery.data.map(tarea => (
+              <Checkbox key={tarea.clave} label={tarea.titulo} checked={tarea.completada}
+                disabled={!canUpdateChecklist || updateChecklistMutation.isPending}
+                onChange={event => updateChecklistMutation.mutate({
+                  clave: tarea.clave,
+                  completada: event.currentTarget.checked,
+                })} />
+            ))}
+            <Text size="xs" c="dimmed">Guía operativa inicial; no sustituye la normativa aplicable.</Text>
+          </Stack>
+        )}
+        {updateChecklistMutation.isError && <TimedAlert mt="xs">
+          No se pudo guardar la tarea: {errorMessage(updateChecklistMutation.error)}
+        </TimedAlert>}
+      </section>
       {canManage && <div className="dwelling-card-actions">
         <Button size="xs" variant="light" onClick={onEditRooms}>Habitaciones</Button>
         <Button size="xs" variant="default" onClick={onEdit}>Editar</Button>
@@ -444,6 +553,10 @@ function obraStatusLabel(estado: EstadoObra): string {
 function formatDate(value: string): string {
   const [year, month, day] = value.split('-').map(Number)
   return new Date(year, month - 1, day).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })
+}
+
+function formatDateTime(value: string): string {
+  return new Date(value).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' })
 }
 
 function optionalText(value: string): string | null {

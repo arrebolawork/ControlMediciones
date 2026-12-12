@@ -273,6 +273,43 @@ namespace ControlMediciones.Persistence.Migrations.PostgreSql
                     b.ToTable("Mediciones", (string)null);
                 });
 
+            modelBuilder.Entity("ControlMediciones.Domain.NotaObra", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Autor")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("AutorId")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("Contenido")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ObraId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ObraId", "CreatedAtUtc");
+
+                    b.ToTable("NotasObra", (string)null);
+                });
+
             modelBuilder.Entity("ControlMediciones.Domain.Notificacion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -540,6 +577,37 @@ namespace ControlMediciones.Persistence.Migrations.PostgreSql
                         .IsUnique();
 
                     b.ToTable("ReglasNormativa", (string)null);
+                });
+
+            modelBuilder.Entity("ControlMediciones.Domain.TareaPuestaMarcha", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Clave")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<bool>("Completada")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ViviendaId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ViviendaId", "Clave")
+                        .IsUnique();
+
+                    b.ToTable("TareasPuestaMarcha", (string)null);
                 });
 
             modelBuilder.Entity("ControlMediciones.Domain.TipoHabitacion", b =>
@@ -935,6 +1003,15 @@ namespace ControlMediciones.Persistence.Migrations.PostgreSql
                     b.Navigation("PuntoMedicion");
                 });
 
+            modelBuilder.Entity("ControlMediciones.Domain.NotaObra", b =>
+                {
+                    b.HasOne("ControlMediciones.Domain.Obra", null)
+                        .WithMany()
+                        .HasForeignKey("ObraId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ControlMediciones.Domain.Portal", b =>
                 {
                     b.HasOne("ControlMediciones.Domain.Obra", "Obra")
@@ -973,6 +1050,15 @@ namespace ControlMediciones.Persistence.Migrations.PostgreSql
                     b.Navigation("PuntoMedicion");
 
                     b.Navigation("VersionNormativa");
+                });
+
+            modelBuilder.Entity("ControlMediciones.Domain.TareaPuestaMarcha", b =>
+                {
+                    b.HasOne("ControlMediciones.Domain.Vivienda", null)
+                        .WithMany()
+                        .HasForeignKey("ViviendaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ControlMediciones.Domain.Vivienda", b =>

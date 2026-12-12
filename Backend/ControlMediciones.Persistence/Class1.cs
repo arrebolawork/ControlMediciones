@@ -40,6 +40,8 @@ public static class DependencyInjection
         services.AddScoped<IUserAdministration, IdentityUserAdministration>();
         services.AddScoped<IObrasRepository, ObrasRepository>();
         services.AddScoped<IResidentialRepository, ResidentialRepository>();
+        services.AddScoped<IPuestaMarchaRepository, PuestaMarchaRepository>();
+        services.AddScoped<INotasObraRepository, NotasObraRepository>();
         services.AddScoped<INormativaRepository, NormativaRepository>();
         services.AddScoped<IInspectionRepository, InspectionRepository>();
         services.AddScoped<IReportingRepository, ReportingRepository>();

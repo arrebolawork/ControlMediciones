@@ -57,6 +57,20 @@ export interface ViviendaDto {
   habitacionCount: number
 }
 
+export interface TareaPuestaMarchaDto {
+  clave: string
+  titulo: string
+  completada: boolean
+}
+
+export interface NotaObraDto {
+  id: string
+  obraId: string
+  autor: string
+  contenido: string
+  fechaUtc: string
+}
+
 export interface HabitacionDto {
   id: string
   viviendaId: string

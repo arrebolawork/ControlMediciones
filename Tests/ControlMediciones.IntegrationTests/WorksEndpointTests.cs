@@ -22,6 +22,7 @@ namespace ControlMediciones.IntegrationTests;
 
 public sealed class WorksEndpointTests
 {
+    internal static readonly Guid TestViviendaId = Guid.Parse("a57e78c2-f759-4c44-95e1-9ae3d2c17a63");
     private static readonly JsonSerializerOptions TestJsonOptions = new(JsonSerializerDefaults.Web)
     {
         Converters = { new JsonStringEnumConverter() }
@@ -92,6 +93,149 @@ public sealed class WorksEndpointTests
         var created = await response.Content.ReadFromJsonAsync<ObraDto>(TestJsonOptions);
         Assert.NotNull(created);
         Assert.Equal("Obra creada", created.Nombre);
+    }
+
+    [Fact]
+    public async Task ChecklistEndpointReturnsAllTasksAsPendingForAnAuthenticatedSession()
+    {
+        using var factory = CreateFactory();
+        using var client = CreateClient(factory, "Consulta");
+
+        var response = await client.GetAsync($"/api/viviendas/{TestViviendaId}/puesta-marcha");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var tasks = await response.Content.ReadFromJsonAsync<List<TareaPuestaMarchaDto>>(TestJsonOptions);
+        Assert.NotNull(tasks);
+        Assert.Equal(CatalogoPuestaMarcha.Tareas.Count, tasks.Count);
+        Assert.All(tasks, task => Assert.False(task.Completada));
+    }
+
+    [Fact]
+    public async Task TechnicianCanUpdateChecklistButReadOnlyRoleCannot()
+    {
+        using var factory = CreateFactory();
+        using var technician = CreateClient(factory, "Técnico");
+        var token = await GetCsrfToken(technician);
+        using var technicianRequest = new HttpRequestMessage(HttpMethod.Put,
+            $"/api/viviendas/{TestViviendaId}/puesta-marcha/{CatalogoPuestaMarcha.Tareas[0].Clave}")
+        {
+            Content = JsonContent.Create(new { completada = true })
+        };
+        technicianRequest.Headers.Add("X-CSRF-TOKEN", token);
+
+        var technicianResponse = await technician.SendAsync(technicianRequest);
+
+        Assert.Equal(HttpStatusCode.NoContent, technicianResponse.StatusCode);
+
+        using var readOnly = CreateClient(factory, "Consulta");
+        var readOnlyToken = await GetCsrfToken(readOnly);
+        using var readOnlyRequest = new HttpRequestMessage(HttpMethod.Put,
+            $"/api/viviendas/{TestViviendaId}/puesta-marcha/{CatalogoPuestaMarcha.Tareas[0].Clave}")
+        {
+            Content = JsonContent.Create(new { completada = false })
+        };
+        readOnlyRequest.Headers.Add("X-CSRF-TOKEN", readOnlyToken);
+
+        var readOnlyResponse = await readOnly.SendAsync(readOnlyRequest);
+
+        Assert.Equal(HttpStatusCode.Forbidden, readOnlyResponse.StatusCode);
+    }
+
+    [Fact]
+    public async Task ChecklistEndpointRejectsUnknownTaskKeys()
+    {
+        using var factory = CreateFactory();
+        using var client = CreateClient(factory, "Técnico");
+        var token = await GetCsrfToken(client);
+        using var request = new HttpRequestMessage(HttpMethod.Put,
+            $"/api/viviendas/{TestViviendaId}/puesta-marcha/tarea-desconocida")
+        {
+            Content = JsonContent.Create(new { completada = true })
+        };
+        request.Headers.Add("X-CSRF-TOKEN", token);
+
+        var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task AnyAuthenticatedUserCanAddNotesAndReadTheWorkHistory()
+    {
+        using var factory = CreateFactory();
+        using var client = CreateClient(factory, "Consulta");
+        var worksResponse = await client.GetAsync("/api/obras?page=1&pageSize=10");
+        var works = await worksResponse.Content.ReadFromJsonAsync<PagedResult<ObraDto>>(TestJsonOptions);
+        Assert.NotNull(works);
+        var obraId = Assert.Single(works.Items).Id;
+        var token = await GetCsrfToken(client);
+
+        using var firstRequest = new HttpRequestMessage(HttpMethod.Post, $"/api/obras/{obraId}/notas")
+        {
+            Content = JsonContent.Create(new { contenido = "Primera nota", autor = "usuario manipulado" })
+        };
+        firstRequest.Headers.Add("X-CSRF-TOKEN", token);
+        var firstResponse = await client.SendAsync(firstRequest);
+        Assert.Equal(HttpStatusCode.Created, firstResponse.StatusCode);
+        var firstNote = await firstResponse.Content.ReadFromJsonAsync<NotaObraDto>(TestJsonOptions);
+        Assert.NotNull(firstNote);
+        Assert.Equal("test@example.com", firstNote.Autor);
+
+        await Task.Delay(10);
+        using var secondRequest = new HttpRequestMessage(HttpMethod.Post, $"/api/obras/{obraId}/notas")
+        {
+            Content = JsonContent.Create(new { contenido = "Segunda nota" })
+        };
+        secondRequest.Headers.Add("X-CSRF-TOKEN", token);
+        var secondResponse = await client.SendAsync(secondRequest);
+        Assert.Equal(HttpStatusCode.Created, secondResponse.StatusCode);
+
+        var historyResponse = await client.GetAsync($"/api/obras/{obraId}/notas");
+        Assert.Equal(HttpStatusCode.OK, historyResponse.StatusCode);
+        var notes = await historyResponse.Content.ReadFromJsonAsync<List<NotaObraDto>>(TestJsonOptions);
+
+        Assert.NotNull(notes);
+        Assert.Equal(2, notes.Count);
+        Assert.Equal("Segunda nota", notes[0].Contenido);
+        Assert.Equal(new[] { "Segunda nota", "Primera nota" }, notes.Select(note => note.Contenido));
+        Assert.All(notes, note => Assert.Equal("test@example.com", note.Autor));
+    }
+
+    [Fact]
+    public async Task CreatingWorkNotesRequiresAnAuthenticatedSession()
+    {
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost")
+        });
+        var token = await GetCsrfToken(client);
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/obras/{Guid.NewGuid()}/notas")
+        {
+            Content = JsonContent.Create(new { contenido = "Nota sin sesión" })
+        };
+        request.Headers.Add("X-CSRF-TOKEN", token);
+
+        var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task CreatingWorkNotesRejectsBlankContent()
+    {
+        using var factory = CreateFactory();
+        using var client = CreateClient(factory, "Consulta");
+        var token = await GetCsrfToken(client);
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/obras/{Guid.NewGuid()}/notas")
+        {
+            Content = JsonContent.Create(new { contenido = "   " })
+        };
+        request.Headers.Add("X-CSRF-TOKEN", token);
+
+        var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]
@@ -168,6 +312,10 @@ public sealed class WorksEndpointTests
                 }).AddScheme<AuthenticationSchemeOptions, HeaderAuthHandler>(HeaderAuthHandler.SchemeName, _ => { });
                 services.RemoveAll<IObrasRepository>();
                 services.AddScoped<IObrasRepository, FakeObrasRepository>();
+                services.RemoveAll<IPuestaMarchaRepository>();
+                services.AddSingleton<IPuestaMarchaRepository, FakePuestaMarchaRepository>();
+                services.RemoveAll<INotasObraRepository>();
+                services.AddSingleton<INotasObraRepository, FakeNotasObraRepository>();
             });
         });
 
@@ -187,6 +335,59 @@ public sealed class WorksEndpointTests
         response.EnsureSuccessStatusCode();
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         return document.RootElement.GetProperty("token").GetString()!;
+    }
+}
+
+internal sealed class FakePuestaMarchaRepository : IPuestaMarchaRepository
+{
+    private readonly Dictionary<Guid, Dictionary<string, bool>> estados = new()
+    {
+        [WorksEndpointTests.TestViviendaId] = new(StringComparer.Ordinal)
+    };
+
+    public Task<IReadOnlyDictionary<string, bool>?> GetEstadosAsync(Guid viviendaId,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<string, bool>?>(estados.GetValueOrDefault(viviendaId));
+
+    public Task<bool> ActualizarEstadoAsync(Guid viviendaId, string clave, bool completada,
+        CancellationToken cancellationToken)
+    {
+        if (!estados.TryGetValue(viviendaId, out var tareas))
+        {
+            return Task.FromResult(false);
+        }
+
+        tareas[clave] = completada;
+        return Task.FromResult(true);
+    }
+}
+
+internal sealed class FakeNotasObraRepository : INotasObraRepository
+{
+    private readonly Dictionary<Guid, List<NotaObraDto>> notas = [];
+
+    public Task<IReadOnlyList<NotaObraDto>?> GetByObraAsync(Guid obraId,
+        CancellationToken cancellationToken)
+    {
+        IReadOnlyList<NotaObraDto> result = notas.GetValueOrDefault(obraId, [])
+            .OrderByDescending(nota => nota.FechaUtc)
+            .ThenByDescending(nota => nota.Id)
+            .ToArray();
+        return Task.FromResult<IReadOnlyList<NotaObraDto>?>(result);
+    }
+
+    public Task<NotaObraDto?> CreateAsync(Guid obraId, string autorId, string autor, string contenido,
+        CancellationToken cancellationToken)
+    {
+        var nota = new NotaObraDto(Guid.NewGuid(), obraId, autor, contenido.Trim(), DateTimeOffset.UtcNow);
+        if (!notas.TryGetValue(obraId, out var obraNotas))
+        {
+            obraNotas = [];
+            notas.Add(obraId, obraNotas);
+        }
+
+        obraNotas.Add(nota);
+        return Task.FromResult<NotaObraDto?>(nota);
     }
 }
 

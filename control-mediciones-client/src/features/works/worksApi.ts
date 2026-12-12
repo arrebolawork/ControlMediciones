@@ -4,9 +4,11 @@ import type {
   EstadoVivienda,
   HabitacionDto,
   ManoDto,
+  NotaObraDto,
   ObraDto,
   PagedResult,
   PortalDto,
+  TareaPuestaMarchaDto,
   ViviendaDto,
 } from './types'
 
@@ -69,6 +71,17 @@ export const worksApi = {
 
   get(id: string) {
     return apiRequest<ObraDto>(`/api/obras/${encodeURIComponent(id)}`)
+  },
+
+  listNotas(obraId: string) {
+    return apiRequest<NotaObraDto[]>(`/api/obras/${encodeURIComponent(obraId)}/notas`)
+  },
+
+  createNota(obraId: string, contenido: string) {
+    return apiRequest<NotaObraDto>(`/api/obras/${encodeURIComponent(obraId)}/notas`, {
+      method: 'POST',
+      body: JSON.stringify({ contenido }),
+    })
   },
 
   create(input: ObraInput) {
@@ -170,6 +183,17 @@ export const worksApi = {
 
   getVivienda(id: string) {
     return apiRequest<ViviendaDto>(`/api/viviendas/${encodeURIComponent(id)}`)
+  },
+
+  getChecklistPuestaMarcha(id: string) {
+    return apiRequest<TareaPuestaMarchaDto[]>(`/api/viviendas/${encodeURIComponent(id)}/puesta-marcha`)
+  },
+
+  updateChecklistPuestaMarcha(id: string, clave: string, completada: boolean) {
+    return apiRequest<void>(`/api/viviendas/${encodeURIComponent(id)}/puesta-marcha/${encodeURIComponent(clave)}`, {
+      method: 'PUT',
+      body: JSON.stringify({ completada }),
+    })
   },
 
   updateVivienda(id: string, input: ViviendaUpdateInput) {

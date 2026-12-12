@@ -36,6 +36,10 @@ public sealed class ControlMedicionesDbContext(DbContextOptions<ControlMedicione
 
     public DbSet<OperacionSincronizacion> OperacionesSincronizacion => Set<OperacionSincronizacion>();
 
+    public DbSet<TareaPuestaMarcha> TareasPuestaMarcha => Set<TareaPuestaMarcha>();
+
+    public DbSet<NotaObra> NotasObra => Set<NotaObra>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);

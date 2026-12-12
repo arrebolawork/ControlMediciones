@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using ControlMediciones.Application.Works;
 using ControlMediciones.Domain;
 using MediatR;
@@ -18,6 +19,37 @@ public static class WorksEndpoints
             var obra = await sender.Send(new GetObraQuery(id), cancellationToken);
             return obra is null ? Results.NotFound() : Results.Ok(obra);
         });
+        obras.MapGet("/{obraId:guid}/notas", async (Guid obraId, ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            var notas = await sender.Send(new GetNotasObraQuery(obraId), cancellationToken);
+            return notas is null ? Results.NotFound() : Results.Ok(notas);
+        }).RequireAuthorization();
+        obras.MapPost("/{obraId:guid}/notas", async (Guid obraId, CrearNotaObraRequest request,
+            HttpContext context, ISender sender, CancellationToken cancellationToken) =>
+        {
+            var autorId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(autorId))
+            {
+                return Results.Unauthorized();
+            }
+
+            var autor = context.User.FindFirstValue(ClaimTypes.Name);
+            if (string.IsNullOrWhiteSpace(autor))
+            {
+                autor = context.User.Identity?.Name;
+            }
+
+            if (string.IsNullOrWhiteSpace(autor))
+            {
+                autor = autorId;
+            }
+            var nota = await sender.Send(new CrearNotaObraCommand(obraId, autorId, autor, request.Contenido),
+                cancellationToken);
+            return nota is null
+                ? Results.NotFound()
+                : Results.Created($"/api/obras/{obraId}/notas", nota);
+        }).RequireAuthorization();
         obras.MapPost("", async (CreateObraCommand command, ISender sender, CancellationToken cancellationToken) =>
         {
             var obra = await sender.Send(command, cancellationToken);
@@ -131,6 +163,19 @@ public static class WorksEndpoints
         }).RequireAuthorization("ManageWorks");
 
         var viviendas = endpoints.MapGroup("/api/viviendas");
+        viviendas.MapGet("/{id:guid}/puesta-marcha", async (Guid id, ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            var tareas = await sender.Send(new GetChecklistPuestaMarchaQuery(id), cancellationToken);
+            return tareas is null ? Results.NotFound() : Results.Ok(tareas);
+        });
+        viviendas.MapPut("/{id:guid}/puesta-marcha/{clave}", async (Guid id, string clave,
+            ActualizarTareaPuestaMarchaRequest request, ISender sender, CancellationToken cancellationToken) =>
+        {
+            var actualizado = await sender.Send(
+                new ActualizarTareaPuestaMarchaCommand(id, clave, request.Completada), cancellationToken);
+            return actualizado ? Results.NoContent() : Results.NotFound();
+        }).RequireAuthorization("ManageInspections");
         viviendas.MapGet("/{id:guid}", async (Guid id, ISender sender, CancellationToken cancellationToken) =>
         {
             var vivienda = await sender.Send(new GetViviendaQuery(id), cancellationToken);
@@ -183,3 +228,7 @@ public sealed record CreateViviendaRequest(int Planta, string Puerta, string? Ob
 public sealed record UpdateViviendaRequest(int Planta, string Puerta, EstadoVivienda Estado, string? Observaciones);
 
 public sealed record UpdateHabitacionesRequest(IReadOnlyList<ConfiguracionHabitacion> Habitaciones);
+
+public sealed record ActualizarTareaPuestaMarchaRequest(bool Completada);
+
+public sealed record CrearNotaObraRequest(string Contenido);
