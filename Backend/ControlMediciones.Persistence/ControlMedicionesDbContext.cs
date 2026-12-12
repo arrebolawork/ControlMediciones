@@ -12,7 +12,13 @@ public sealed class ControlMedicionesDbContext(DbContextOptions<ControlMedicione
 
     public DbSet<Portal> Portales => Set<Portal>();
 
+    public DbSet<Escalera> Escaleras => Set<Escalera>();
+
+    public DbSet<Planta> Plantas => Set<Planta>();
+
     public DbSet<Mano> Manos => Set<Mano>();
+
+    public DbSet<ComposicionHabitacionMano> ComposicionesHabitacionesMano => Set<ComposicionHabitacionMano>();
 
     public DbSet<Vivienda> Viviendas => Set<Vivienda>();
 

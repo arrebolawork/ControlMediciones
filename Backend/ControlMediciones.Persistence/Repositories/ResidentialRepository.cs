@@ -17,8 +17,9 @@ public sealed class ResidentialRepository(ControlMedicionesDbContext dbContext) 
                 portal.Obra!.Nombre,
                 portal.Nombre,
                 portal.Observaciones,
-                portal.Manos.Count,
-                portal.Manos.SelectMany(mano => mano.Viviendas).Count()))
+                portal.Escaleras.SelectMany(escalera => escalera.Plantas).SelectMany(planta => planta.Manos).Count(),
+                portal.Escaleras.SelectMany(escalera => escalera.Plantas)
+                    .SelectMany(planta => planta.Manos).SelectMany(mano => mano.Viviendas).Count()))
             .ToListAsync(cancellationToken);
 
     public Task<PortalDto?> GetPortalDtoAsync(Guid id, CancellationToken cancellationToken) =>
@@ -30,8 +31,9 @@ public sealed class ResidentialRepository(ControlMedicionesDbContext dbContext) 
                 portal.Obra!.Nombre,
                 portal.Nombre,
                 portal.Observaciones,
-                portal.Manos.Count,
-                portal.Manos.SelectMany(mano => mano.Viviendas).Count()))
+                portal.Escaleras.SelectMany(escalera => escalera.Plantas).SelectMany(planta => planta.Manos).Count(),
+                portal.Escaleras.SelectMany(escalera => escalera.Plantas)
+                    .SelectMany(planta => planta.Manos).SelectMany(mano => mano.Viviendas).Count()))
             .SingleOrDefaultAsync(cancellationToken);
 
     public Task<Portal?> GetPortalTrackedAsync(Guid id, CancellationToken cancellationToken) =>
@@ -53,12 +55,18 @@ public sealed class ResidentialRepository(ControlMedicionesDbContext dbContext) 
 
     public async Task<IReadOnlyList<ManoDto>> GetManosByPortalAsync(Guid portalId, CancellationToken cancellationToken) =>
         await dbContext.Manos.AsNoTracking()
-            .Where(mano => mano.PortalId == portalId)
-            .OrderBy(mano => mano.Nombre)
+            .Where(mano => mano.Planta!.Escalera!.PortalId == portalId)
+            .OrderBy(mano => mano.Planta!.Escalera!.Nombre)
+            .ThenBy(mano => mano.Planta!.Numero)
+            .ThenBy(mano => mano.Nombre)
             .Select(mano => new ManoDto(
                 mano.Id,
-                mano.PortalId,
-                mano.Portal!.Nombre,
+                mano.Planta!.Escalera!.PortalId,
+                mano.Planta.Escalera.Portal!.Nombre,
+                mano.Planta.Escalera.Id,
+                mano.Planta.Escalera.Nombre,
+                mano.Planta.Id,
+                mano.Planta.Numero,
                 mano.Nombre,
                 mano.NumeroHabitacionesPredeterminado,
                 mano.Viviendas.Count))
@@ -69,15 +77,21 @@ public sealed class ResidentialRepository(ControlMedicionesDbContext dbContext) 
             .Where(mano => mano.Id == id)
             .Select(mano => new ManoDto(
                 mano.Id,
-                mano.PortalId,
-                mano.Portal!.Nombre,
+                mano.Planta!.Escalera!.PortalId,
+                mano.Planta.Escalera.Portal!.Nombre,
+                mano.Planta.Escalera.Id,
+                mano.Planta.Escalera.Nombre,
+                mano.Planta.Id,
+                mano.Planta.Numero,
                 mano.Nombre,
                 mano.NumeroHabitacionesPredeterminado,
                 mano.Viviendas.Count))
             .SingleOrDefaultAsync(cancellationToken);
 
     public Task<Mano?> GetManoTrackedAsync(Guid id, CancellationToken cancellationToken) =>
-        dbContext.Manos.SingleOrDefaultAsync(mano => mano.Id == id, cancellationToken);
+        dbContext.Manos.Include(mano => mano.Planta)
+            .ThenInclude(planta => planta!.Escalera)
+            .SingleOrDefaultAsync(mano => mano.Id == id, cancellationToken);
 
     public Task<bool> ManoExistsAsync(Guid id, CancellationToken cancellationToken) =>
         dbContext.Manos.AnyAsync(mano => mano.Id == id, cancellationToken);
@@ -85,6 +99,74 @@ public sealed class ResidentialRepository(ControlMedicionesDbContext dbContext) 
     public async Task AddManoAsync(Mano mano, CancellationToken cancellationToken)
     {
         await dbContext.Manos.AddAsync(mano, cancellationToken);
+    }
+
+    public async Task<Planta?> GetOrCreateDefaultPlantaAsync(Guid portalId, CancellationToken cancellationToken)
+    {
+        if (!await dbContext.Portales.AnyAsync(portal => portal.Id == portalId, cancellationToken))
+        {
+            return null;
+        }
+
+        var escalera = await dbContext.Escaleras
+            .Where(item => item.PortalId == portalId)
+            .OrderBy(item => item.Nombre)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (escalera is null)
+        {
+            escalera = new Escalera(portalId, "Escalera 1");
+            await dbContext.Escaleras.AddAsync(escalera, cancellationToken);
+        }
+
+        var planta = await dbContext.Plantas
+            .Where(item => item.EscaleraId == escalera.Id)
+            .OrderBy(item => item.Numero)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (planta is not null)
+        {
+            return planta;
+        }
+
+        planta = new Planta(escalera.Id, 1);
+        await dbContext.Plantas.AddAsync(planta, cancellationToken);
+        return planta;
+    }
+
+    public async Task<Mano?> GetOrCreateManoForPlantaAsync(Guid manoId, int numeroPlanta,
+        CancellationToken cancellationToken)
+    {
+        var mano = await dbContext.Manos
+            .Include(item => item.Planta)
+            .ThenInclude(planta => planta!.Escalera)
+            .SingleOrDefaultAsync(item => item.Id == manoId, cancellationToken);
+        if (mano?.Planta?.Escalera is null)
+        {
+            return null;
+        }
+
+        if (mano.Planta.Numero == numeroPlanta)
+        {
+            return mano;
+        }
+
+        var planta = await dbContext.Plantas.SingleOrDefaultAsync(item =>
+            item.EscaleraId == mano.Planta.EscaleraId && item.Numero == numeroPlanta, cancellationToken);
+        if (planta is null)
+        {
+            planta = new Planta(mano.Planta.EscaleraId, numeroPlanta);
+            await dbContext.Plantas.AddAsync(planta, cancellationToken);
+        }
+
+        var manoEnPlanta = await dbContext.Manos.SingleOrDefaultAsync(item =>
+            item.PlantaId == planta.Id && item.Nombre == mano.Nombre, cancellationToken);
+        if (manoEnPlanta is not null)
+        {
+            return manoEnPlanta;
+        }
+
+        manoEnPlanta = new Mano(planta.Id, mano.Nombre, mano.NumeroHabitacionesPredeterminado);
+        await dbContext.Manos.AddAsync(manoEnPlanta, cancellationToken);
+        return manoEnPlanta;
     }
 
     public Task RemoveManoAsync(Mano mano)
@@ -96,12 +178,13 @@ public sealed class ResidentialRepository(ControlMedicionesDbContext dbContext) 
     public Task<PagedResult<ViviendaDto>> GetViviendasByObraAsync(Guid obraId, ViviendaFilters filters,
         CancellationToken cancellationToken) =>
         GetViviendasPageAsync(dbContext.Viviendas.AsNoTracking()
-            .Where(vivienda => vivienda.Mano!.Portal!.ObraId == obraId), filters, cancellationToken);
+            .Where(vivienda => vivienda.Mano!.Planta!.Escalera!.Portal!.ObraId == obraId), filters,
+            cancellationToken);
 
     public Task<PagedResult<ViviendaDto>> GetViviendasByPortalAsync(Guid portalId, ViviendaFilters filters,
         CancellationToken cancellationToken) =>
         GetViviendasPageAsync(dbContext.Viviendas.AsNoTracking()
-            .Where(vivienda => vivienda.Mano!.PortalId == portalId), filters, cancellationToken);
+            .Where(vivienda => vivienda.Mano!.Planta!.Escalera!.PortalId == portalId), filters, cancellationToken);
 
     public Task<PagedResult<ViviendaDto>> GetViviendasByManoAsync(Guid manoId, ViviendaFilters filters,
         CancellationToken cancellationToken) =>
@@ -113,13 +196,16 @@ public sealed class ResidentialRepository(ControlMedicionesDbContext dbContext) 
             .Where(vivienda => vivienda.Id == id)
             .Select(vivienda => new ViviendaDto(
                 vivienda.Id,
-                vivienda.Mano!.Portal!.ObraId,
-                vivienda.Mano.Portal.Obra!.Nombre,
-                vivienda.Mano.PortalId,
-                vivienda.Mano.Portal.Nombre,
+                vivienda.Mano!.Planta!.Escalera!.Portal!.ObraId,
+                vivienda.Mano.Planta.Escalera.Portal.Obra!.Nombre,
+                vivienda.Mano.Planta.Escalera.PortalId,
+                vivienda.Mano.Planta.Escalera.Portal.Nombre,
+                vivienda.Mano.Planta.Escalera.Id,
+                vivienda.Mano.Planta.Escalera.Nombre,
+                vivienda.Mano.Planta.Id,
                 vivienda.ManoId,
                 vivienda.Mano.Nombre,
-                vivienda.Planta,
+                vivienda.Mano.Planta.Numero,
                 vivienda.Puerta,
                 vivienda.Estado,
                 vivienda.Observaciones,
@@ -127,7 +213,10 @@ public sealed class ResidentialRepository(ControlMedicionesDbContext dbContext) 
             .SingleOrDefaultAsync(cancellationToken);
 
     public Task<Vivienda?> GetViviendaTrackedAsync(Guid id, CancellationToken cancellationToken) =>
-        dbContext.Viviendas.Include(vivienda => vivienda.Habitaciones)
+        dbContext.Viviendas.Include(vivienda => vivienda.Mano)
+            .ThenInclude(mano => mano!.Planta)
+            .ThenInclude(planta => planta!.Escalera)
+            .Include(vivienda => vivienda.Habitaciones)
             .ThenInclude(habitacion => habitacion.TipoHabitacion)
             .SingleOrDefaultAsync(vivienda => vivienda.Id == id, cancellationToken);
 
@@ -169,9 +258,9 @@ public sealed class ResidentialRepository(ControlMedicionesDbContext dbContext) 
             var planta = int.TryParse(search, out var floor) ? floor : (int?)null;
             query = query.Where(vivienda => vivienda.Puerta.Contains(search)
                     || vivienda.Mano!.Nombre.Contains(search)
-                    || vivienda.Mano.Portal!.Nombre.Contains(search)
-                    || vivienda.Mano.Portal.Obra!.Nombre.Contains(search)
-                    || (planta.HasValue && vivienda.Planta == planta.Value));
+                    || vivienda.Mano.Planta!.Escalera!.Portal!.Nombre.Contains(search)
+                    || vivienda.Mano.Planta.Escalera.Portal.Obra!.Nombre.Contains(search)
+                    || (planta.HasValue && vivienda.Mano.Planta.Numero == planta.Value));
         }
 
         if (filters.Estado.HasValue)
@@ -181,20 +270,23 @@ public sealed class ResidentialRepository(ControlMedicionesDbContext dbContext) 
 
         var totalCount = await query.CountAsync(cancellationToken);
         var items = await query
-            .OrderBy(vivienda => vivienda.Mano!.Portal!.Nombre)
-            .ThenBy(vivienda => vivienda.Planta)
+            .OrderBy(vivienda => vivienda.Mano!.Planta!.Escalera!.Portal!.Nombre)
+            .ThenBy(vivienda => vivienda.Mano!.Planta!.Numero)
             .ThenBy(vivienda => vivienda.Puerta)
             .Skip((filters.Page - 1) * filters.PageSize)
             .Take(filters.PageSize)
             .Select(vivienda => new ViviendaDto(
                 vivienda.Id,
-                vivienda.Mano!.Portal!.ObraId,
-                vivienda.Mano.Portal.Obra!.Nombre,
-                vivienda.Mano.PortalId,
-                vivienda.Mano.Portal.Nombre,
+                vivienda.Mano!.Planta!.Escalera!.Portal!.ObraId,
+                vivienda.Mano.Planta.Escalera.Portal!.Obra!.Nombre,
+                vivienda.Mano.Planta.Escalera.PortalId,
+                vivienda.Mano.Planta.Escalera.Portal.Nombre,
+                vivienda.Mano.Planta.Escalera.Id,
+                vivienda.Mano.Planta.Escalera.Nombre,
+                vivienda.Mano.Planta.Id,
                 vivienda.ManoId,
                 vivienda.Mano.Nombre,
-                vivienda.Planta,
+                vivienda.Mano.Planta.Numero,
                 vivienda.Puerta,
                 vivienda.Estado,
                 vivienda.Observaciones,

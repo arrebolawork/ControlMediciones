@@ -49,9 +49,9 @@ public sealed class ReportingRepository(ControlMedicionesDbContext dbContext) : 
         }
 
         var dwellings = await dbContext.Viviendas.AsNoTracking()
-            .Where(vivienda => vivienda.Mano!.Portal!.ObraId == obraId)
-            .Select(vivienda => new PortalDwelling(vivienda.Mano!.PortalId,
-                vivienda.Mano.Portal!.Nombre, vivienda.Id))
+            .Where(vivienda => vivienda.Mano!.Planta!.Escalera!.Portal!.ObraId == obraId)
+            .Select(vivienda => new PortalDwelling(vivienda.Mano!.Planta!.Escalera!.PortalId,
+                vivienda.Mano.Planta.Escalera.Portal!.Nombre, vivienda.Id))
             .ToListAsync(cancellationToken);
         var dwellingIds = dwellings.Select(dwelling => dwelling.ViviendaId).ToArray();
         var latest = await GetLatestStatusAsync(dbContext.Inspecciones.AsNoTracking()
@@ -88,12 +88,14 @@ public sealed class ReportingRepository(ControlMedicionesDbContext dbContext) : 
 
         if (filter.ObraId.HasValue)
         {
-            query = query.Where(inspeccion => inspeccion.Vivienda!.Mano!.Portal!.ObraId == filter.ObraId.Value);
+            query = query.Where(inspeccion => inspeccion.Vivienda!.Mano!.Planta!.Escalera!.Portal!.ObraId
+                == filter.ObraId.Value);
         }
 
         if (filter.PortalId.HasValue)
         {
-            query = query.Where(inspeccion => inspeccion.Vivienda!.Mano!.PortalId == filter.PortalId.Value);
+            query = query.Where(inspeccion => inspeccion.Vivienda!.Mano!.Planta!.Escalera!.PortalId
+                == filter.PortalId.Value);
         }
 
         var technician = filter.TecnicoId?.Trim();
@@ -148,9 +150,9 @@ public sealed class ReportingRepository(ControlMedicionesDbContext dbContext) : 
             .Select(obra => new { obra.Id, obra.Nombre })
             .ToListAsync(cancellationToken);
         var dwellings = await dbContext.Viviendas.AsNoTracking()
-            .Where(vivienda => obraIds.Contains(vivienda.Mano!.Portal!.ObraId))
-            .Select(vivienda => new WorkDwelling(vivienda.Mano!.Portal!.ObraId,
-                vivienda.Mano.Portal.Obra!.Nombre, vivienda.Id))
+            .Where(vivienda => obraIds.Contains(vivienda.Mano!.Planta!.Escalera!.Portal!.ObraId))
+            .Select(vivienda => new WorkDwelling(vivienda.Mano!.Planta!.Escalera!.Portal!.ObraId,
+                vivienda.Mano.Planta.Escalera.Portal!.Obra!.Nombre, vivienda.Id))
             .ToListAsync(cancellationToken);
         var dwellingIds = dwellings.Select(dwelling => dwelling.ViviendaId).ToArray();
         var latest = await GetLatestStatusAsync(dbContext.Inspecciones.AsNoTracking()

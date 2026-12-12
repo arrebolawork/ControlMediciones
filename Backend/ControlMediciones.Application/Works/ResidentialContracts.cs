@@ -16,6 +16,10 @@ public sealed record ManoDto(
     Guid Id,
     Guid PortalId,
     string PortalNombre,
+    Guid EscaleraId,
+    string EscaleraNombre,
+    Guid PlantaId,
+    int PlantaNumero,
     string Nombre,
     int NumeroHabitacionesPredeterminado,
     int ViviendaCount);
@@ -26,6 +30,9 @@ public sealed record ViviendaDto(
     string ObraNombre,
     Guid PortalId,
     string PortalNombre,
+    Guid EscaleraId,
+    string EscaleraNombre,
+    Guid PlantaId,
     Guid ManoId,
     string ManoNombre,
     int Planta,
@@ -62,6 +69,10 @@ public interface IResidentialRepository
     Task<bool> ManoExistsAsync(Guid id, CancellationToken cancellationToken);
 
     Task AddManoAsync(Mano mano, CancellationToken cancellationToken);
+
+    Task<Planta?> GetOrCreateDefaultPlantaAsync(Guid portalId, CancellationToken cancellationToken);
+
+    Task<Mano?> GetOrCreateManoForPlantaAsync(Guid manoId, int numeroPlanta, CancellationToken cancellationToken);
 
     Task RemoveManoAsync(Mano mano);
 

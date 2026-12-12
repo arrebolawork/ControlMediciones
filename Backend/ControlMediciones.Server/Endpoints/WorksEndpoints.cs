@@ -11,6 +11,18 @@ public static class WorksEndpoints
     public static IEndpointRouteBuilder MapWorksEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var obras = endpoints.MapGroup("/api/obras");
+        obras.MapPost("/estructura/previsualizar", async (CrearObraConEstructuraInput input, ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            var preview = await sender.Send(new PrevisualizarObraConEstructuraQuery(input), cancellationToken);
+            return Results.Ok(preview);
+        }).RequireAuthorization("ManageWorks");
+        obras.MapPost("/estructura", async (CrearObraConEstructuraInput input, ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            var obra = await sender.Send(new CrearObraConEstructuraCommand(input), cancellationToken);
+            return Results.Created($"/api/obras/{obra.Id}", obra);
+        }).RequireAuthorization("ManageWorks");
         obras.MapGet("", async (string? search, string? cliente, EstadoObra? estado,
             ISender sender, CancellationToken cancellationToken, int page = 1, int pageSize = 20) =>
             Results.Ok(await sender.Send(new GetObrasQuery(search, cliente, estado, page, pageSize), cancellationToken)));

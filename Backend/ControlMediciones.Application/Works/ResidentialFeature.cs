@@ -144,7 +144,13 @@ public sealed class CreateManoCommandHandler(IResidentialRepository residential)
             return null;
         }
 
-        var mano = new Mano(request.PortalId, request.Nombre, request.NumeroHabitacionesPredeterminado);
+        var planta = await residential.GetOrCreateDefaultPlantaAsync(request.PortalId, cancellationToken);
+        if (planta is null)
+        {
+            return null;
+        }
+
+        var mano = new Mano(planta.Id, request.Nombre, request.NumeroHabitacionesPredeterminado);
         await residential.AddManoAsync(mano, cancellationToken);
         await residential.SaveChangesAsync(cancellationToken);
         return await residential.GetManoDtoAsync(mano.Id, cancellationToken);
@@ -324,7 +330,13 @@ public sealed class CreateViviendaCommandHandler(IResidentialRepository resident
             return null;
         }
 
-        var vivienda = new Vivienda(mano.Id, request.Planta, request.Puerta, request.Observaciones);
+        mano = await residential.GetOrCreateManoForPlantaAsync(mano.Id, request.Planta, cancellationToken);
+        if (mano is null)
+        {
+            return null;
+        }
+
+        var vivienda = new Vivienda(mano.Id, request.Puerta, request.Observaciones);
         vivienda.EstablecerHabitaciones(Enumerable.Range(1, mano.NumeroHabitacionesPredeterminado)
             .Select(index => $"Habitación {index}"));
         await residential.AddViviendaAsync(vivienda, cancellationToken);
@@ -376,7 +388,15 @@ public sealed class UpdateViviendaCommandHandler(IResidentialRepository resident
             return null;
         }
 
-        vivienda.Actualizar(request.Planta, request.Puerta, request.Estado, request.Observaciones);
+        var mano = await residential.GetOrCreateManoForPlantaAsync(vivienda.ManoId, request.Planta,
+            cancellationToken);
+        if (mano is null)
+        {
+            return null;
+        }
+
+        vivienda.ReasignarMano(mano.Id);
+        vivienda.Actualizar(request.Puerta, request.Estado, request.Observaciones);
         await residential.SaveChangesAsync(cancellationToken);
         return await residential.GetViviendaDtoAsync(vivienda.Id, cancellationToken);
     }

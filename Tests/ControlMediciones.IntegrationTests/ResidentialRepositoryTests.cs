@@ -53,12 +53,20 @@ public sealed class ResidentialRepositoryTests
         Assert.Equal(1, page.TotalCount);
         Assert.Equal(2, page.Items[0].Planta);
         Assert.Equal(2, page.Items[0].HabitacionCount);
+        Assert.Equal(portal!.Id, page.Items[0].PortalId);
+        Assert.Equal("Escalera 1", page.Items[0].EscaleraNombre);
+        Assert.NotEqual(Guid.Empty, page.Items[0].PlantaId);
 
         var handPage = await new GetViviendasByManoQueryHandler(residential).Handle(
-            new GetViviendasByManoQuery(mano.Id, null, null, 1, 10), cancellationToken);
+            new GetViviendasByManoQuery(page.Items[0].ManoId, null, null, 1, 10), cancellationToken);
         Assert.NotNull(handPage);
         Assert.Equal(1, handPage.TotalCount);
         Assert.Equal(vivienda.Id, handPage.Items[0].Id);
+        var manoDetails = await new GetManoQueryHandler(residential).Handle(
+            new GetManoQuery(page.Items[0].ManoId), cancellationToken);
+        Assert.NotNull(manoDetails);
+        Assert.Equal(2, manoDetails.PlantaNumero);
+        Assert.Equal(page.Items[0].EscaleraId, manoDetails.EscaleraId);
 
         var worksPage = await new GetObrasQueryHandler(obras).Handle(
             new GetObrasQuery("Reforma", "Acme", EstadoObra.Planificada, 1, 10), cancellationToken);
@@ -90,11 +98,11 @@ public sealed class ResidentialRepositoryTests
         await dbContext.Database.EnsureCreatedAsync();
 
         var obra = new Obra("Obra Uno");
-        var portal = new Portal(obra.Id, "Portal A");
-        var mano = new Mano(portal.Id, "Mano A", 1);
-        var firstDwelling = new Vivienda(mano.Id, 1, "A");
-        var duplicateDwelling = new Vivienda(mano.Id, 1, "A");
-        dbContext.AddRange(obra, portal, mano, firstDwelling, duplicateDwelling);
+        var hierarchy = ResidentialTestHierarchy.Create(obra.Id, "Portal A", "Mano A", 1);
+        var firstDwelling = new Vivienda(hierarchy.Mano.Id, "A");
+        var duplicateDwelling = new Vivienda(hierarchy.Mano.Id, "A");
+        dbContext.AddRange(obra, hierarchy.Portal, hierarchy.Escalera, hierarchy.Planta, hierarchy.Mano,
+            firstDwelling, duplicateDwelling);
 
         await Assert.ThrowsAsync<DbUpdateException>(() => dbContext.SaveChangesAsync());
     }
@@ -111,11 +119,11 @@ public sealed class ResidentialRepositoryTests
         {
             await dbContext.Database.EnsureCreatedAsync();
             var obra = new Obra("Obra checklist");
-            var portal = new Portal(obra.Id, "Portal checklist");
-            var mano = new Mano(portal.Id, "Mano checklist", 1);
-            var vivienda = new Vivienda(mano.Id, 1, "A");
-            var otraVivienda = new Vivienda(mano.Id, 1, "B");
-            dbContext.AddRange(obra, portal, mano, vivienda, otraVivienda);
+            var hierarchy = ResidentialTestHierarchy.Create(obra.Id, "Portal checklist", "Mano checklist", 1);
+            var vivienda = new Vivienda(hierarchy.Mano.Id, "A");
+            var otraVivienda = new Vivienda(hierarchy.Mano.Id, "B");
+            dbContext.AddRange(obra, hierarchy.Portal, hierarchy.Escalera, hierarchy.Planta, hierarchy.Mano,
+                vivienda, otraVivienda);
             await dbContext.SaveChangesAsync();
 
             var repository = new PuestaMarchaRepository(dbContext);

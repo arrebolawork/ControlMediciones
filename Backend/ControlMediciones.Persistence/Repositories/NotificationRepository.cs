@@ -74,9 +74,9 @@ public sealed class NotificationRepository(
                 inspection.Id,
                 inspection.ViviendaId,
                 inspection.Fecha,
-                WorkName = inspection.Vivienda!.Mano!.Portal!.Obra!.Nombre,
-                PortalName = inspection.Vivienda.Mano.Portal.Nombre,
-                inspection.Vivienda.Planta,
+                WorkName = inspection.Vivienda!.Mano!.Planta!.Escalera!.Portal!.Obra!.Nombre,
+                PortalName = inspection.Vivienda.Mano.Planta.Escalera.Portal!.Nombre,
+                Planta = inspection.Vivienda.Mano.Planta.Numero,
                 inspection.Vivienda.Puerta
             })
             .ToListAsync(cancellationToken);

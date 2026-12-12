@@ -26,7 +26,7 @@ public sealed class Portal : Entity
 
     public Obra? Obra { get; private set; }
 
-    public ICollection<Mano> Manos { get; private set; } = new List<Mano>();
+    public ICollection<Escalera> Escaleras { get; private set; } = new List<Escalera>();
 
     public void Actualizar(string nombre, string? observaciones)
     {

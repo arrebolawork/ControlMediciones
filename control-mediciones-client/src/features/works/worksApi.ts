@@ -2,12 +2,14 @@ import { apiRequest } from '../../lib/api'
 import type {
   EstadoObra,
   EstadoVivienda,
+  CrearObraConEstructuraInput,
   HabitacionDto,
   ManoDto,
   NotaObraDto,
   ObraDto,
   PagedResult,
   PortalDto,
+  PrevisualizacionObraDto,
   TareaPuestaMarchaDto,
   ViviendaDto,
 } from './types'
@@ -86,6 +88,20 @@ export const worksApi = {
 
   create(input: ObraInput) {
     return apiRequest<ObraDto>('/api/obras', { method: 'POST', body: JSON.stringify(input) })
+  },
+
+  previewStructure(input: CrearObraConEstructuraInput) {
+    return apiRequest<PrevisualizacionObraDto>('/api/obras/estructura/previsualizar', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+  },
+
+  createWithStructure(input: CrearObraConEstructuraInput) {
+    return apiRequest<ObraDto>('/api/obras/estructura', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
   },
 
   update(id: string, input: ObraUpdateInput) {

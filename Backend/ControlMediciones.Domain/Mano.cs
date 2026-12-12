@@ -6,27 +6,30 @@ public sealed class Mano : Entity
     {
     }
 
-    public Mano(Guid portalId, string nombre, int numeroHabitacionesPredeterminado)
+    public Mano(Guid plantaId, string nombre, int numeroHabitacionesPredeterminado)
     {
-        if (portalId == Guid.Empty)
+        if (plantaId == Guid.Empty)
         {
-            throw new ArgumentException("El portal es obligatorio.", nameof(portalId));
+            throw new ArgumentException("La planta es obligatoria.", nameof(plantaId));
         }
 
-        PortalId = portalId;
+        PlantaId = plantaId;
         Nombre = Required(nombre, nameof(nombre), 80);
         NumeroHabitacionesPredeterminado = ValidarNumeroHabitaciones(numeroHabitacionesPredeterminado);
     }
 
-    public Guid PortalId { get; private set; }
+    public Guid PlantaId { get; private set; }
 
     public string Nombre { get; private set; } = string.Empty;
 
     public int NumeroHabitacionesPredeterminado { get; private set; }
 
-    public Portal? Portal { get; private set; }
+    public Planta? Planta { get; private set; }
 
     public ICollection<Vivienda> Viviendas { get; private set; } = new List<Vivienda>();
+
+    public ICollection<ComposicionHabitacionMano> ComposicionHabitaciones { get; private set; } =
+        new List<ComposicionHabitacionMano>();
 
     public void Actualizar(string nombre, int numeroHabitacionesPredeterminado)
     {

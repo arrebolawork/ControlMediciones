@@ -5,87 +5,87 @@ sessionId: session-261212-091203-1oki
 # Requisitos
 
 ### Objetivo
-Añadir al detalle web de cada obra un historial de notas que siga disponible al volver y un checklist guiado para registrar la puesta en marcha del sistema de circulación de aire en cada vivienda.
+Permitir crear una obra desde un formulario amplio que defina toda su estructura física y genere automáticamente las viviendas y habitaciones donde se realizarán las inspecciones. Antes de guardar, la interfaz mostrará los totales de estructura y una estimación de puntos de medición según la normativa aplicable.
 
-### Alcance y comportamiento
-- Checklist inicial fijo, con estados pendiente/completada por vivienda. Incluirá revisión de equipos y conductos, filtros, entradas y salidas de aire, mandos, funcionamiento/ruidos, comprobación de caudales y entrega.
-- Las tareas sugeridas son una guía operativa inicial, no una declaración de cumplimiento normativo.
-- Las notas se guardan como entradas independientes de la obra, conservando autor y fecha; se muestran como historial y no reemplazan `Obra.Observaciones`.
-- Cualquier usuario autenticado podrá añadir notas. Administración, Supervisión y Técnicos podrán actualizar tareas; Consulta conservará acceso de solo lectura al checklist.
-- La funcionalidad se limita a la web; no se amplía la app móvil ni su sincronización offline.
+### Alcance y criterios de aceptación
+- La jerarquía persistida será `Obra → Portal → Escalera → Planta → Mano → Vivienda → Habitación`; se podrán configurar varios elementos en cada nivel.
+- Cada mano tendrá una composición reutilizable de habitaciones tipadas, con cantidad por tipo normativo. Se generará una vivienda por mano de planta y se clonará esa composición en habitaciones concretas de la vivienda.
+- La vista previa mostrará cantidades de portales, escaleras, plantas, manos, viviendas y habitaciones, además de los puntos de medición estimados. La estimación usará las reglas aplicables en la fecha de inicio de obra; si falta esa fecha, usará la fecha actual. Si no hay versión normativa aplicable, indicará que la estimación no está disponible sin impedir el alta.
+- El alta creará estructura y obra como una única operación transaccional. No se crearán inspecciones ni mediciones reales: esas seguirán iniciándose desde el flujo actual de técnicos.
+- El flujo se mantiene en la web y usa la autorización existente `ManageWorks`; no se amplía la aplicación móvil.
+- La migración conservará las viviendas, habitaciones e inspecciones existentes y adaptará los datos a la nueva jerarquía.
 
-### Criterios de aceptación
-- Al volver al detalle de una obra se recuperan las notas anteriores con autor y fecha, y se puede agregar otra sin borrar las existentes.
-- Desde una vivienda se consultan y actualizan sus tareas; el estado queda guardado independientemente de las demás viviendas.
-- La interfaz muestra estados de carga, error y vacío, y refleja los cambios persistidos.
-- Los permisos se aplican tanto en la interfaz como en la API.
+### Historias de usuario
+- Como gestor de obra, quiero definir portales, escaleras, plantas, manos y tipos de habitación en un solo formulario para evitar crear las viviendas una a una.
+- Como gestor, quiero ver los totales y el número estimado de mediciones antes de confirmar para dimensionar el trabajo.
+- Como técnico, quiero que cada vivienda generada aparezca en la estructura y siga siendo compatible con el flujo actual de inspección.
 
 # Diseño técnico
 
 ### Implementación actual
-`Backend/ControlMediciones.Server/Endpoints/WorksEndpoints.cs` agrupa los endpoints REST de obras y viviendas. `Backend/ControlMediciones.Application/Works/ResidentialFeature.cs` y `ResidentialContracts.cs` usan comandos/consultas MediatR, validadores FluentValidation y contratos DTO; `Backend/ControlMediciones.Persistence/Repositories/ResidentialRepository.cs` implementa persistencia EF Core. `ControlMedicionesDbContext` descubre configuraciones de entidad por ensamblado. La base de datos configurada es PostgreSQL.
+`Backend/ControlMediciones.Application/Works/ObrasFeature.cs` crea actualmente una obra con datos generales. `WorksEndpoints.cs` y `ResidentialFeature.cs` exponen operaciones separadas para crear portales, manos y viviendas. En el dominio, `Portal` contiene manos, `Mano` depende directamente de un portal y `Vivienda.Planta` es un número; `Vivienda.EstablecerHabitaciones` ya genera habitaciones con tipo opcional. `ResidentialConfiguration.cs` define las relaciones EF y `ResidentialRepository.cs` consulta la jerarquía actual.
 
-En web, `control-mediciones-client/src/features/works/WorkDetailPage.tsx` muestra la obra y expande portales y viviendas; usa React Query, `worksApi.ts` y el control de permisos de sesión. `Obra.Actualizar` sustituye `Observaciones`, por lo que las notas históricas deben persistirse aparte. Las pruebas existentes incluyen `ResidentialRepositoryTests.cs`, `WorksEndpointTests.cs` y `WorkDetailPage.test.tsx`.
+`INormativaRepository` ofrece tipos de habitación y versiones normativas aplicables por fecha. `InspectionFeature.cs` crea puntos con las reglas generales una vez por vivienda y las reglas por cada habitación según su tipo; la estimación debe seguir esa misma semántica. En web, `ObraFormModal.tsx` captura solo los datos básicos y `WorksPage.tsx` la usa para crear/editar; `WorkDetailPage.tsx`, `worksApi.ts` y `types.ts` muestran y consultan la estructura. Las pruebas relevantes son `ResidentialRepositoryTests.cs`, `WorksEndpointTests.cs`, `WorksPage.test.tsx` y `WorkDetailPage.test.tsx`.
 
 ### Decisiones y cambios propuestos
-- Mantener modelos separados: estado de tareas por vivienda e historial de notas por obra; usar definiciones de checklist fijas con claves estables y persistir solo el estado por vivienda.
-- Incorporar entidades `TareaPuestaMarcha` y `NotaObra`, configuración EF, conjuntos en `ControlMedicionesDbContext` y migraciones PostgreSQL. Evitar que actualizar una obra modifique o elimine su historial de notas.
-- Añadir comandos, consultas, validación y repositorios separados siguiendo los patrones de `ResidentialFeature.cs` y sus contratos. Exponerlos desde `WorksEndpoints.cs`: leer/actualizar el checklist de una vivienda y listar/crear notas de una obra.
-- La API obtendrá la identidad del autor desde la sesión autenticada, no desde el cuerpo enviado por el cliente; el historial devolverá autor y fecha. Aplicar escritura de notas a usuarios autenticados y escritura de tareas a Administración, Supervisión y Técnicos.
-- Extender `worksApi.ts` y `types.ts`; mostrar el checklist junto a cada vivienda en `WorkDetailPage.tsx` y añadir allí una sección de notas con historial y formulario. Mantener intactas las observaciones existentes de obra.
+- Añadir entidades `Escalera` y `Planta`; mover la relación de `Mano` al nivel `Planta` y reemplazar el número de planta directo de `Vivienda` por su pertenencia a una mano de esa planta. Persistir la composición tipada de habitaciones por mano y generar las entidades `Habitacion` mediante el patrón existente de `Vivienda.EstablecerHabitaciones`.
+- Crear una migración EF para añadir los nuevos niveles y reconstruir la jerarquía histórica: una escalera predeterminada por portal, plantas a partir de los valores actuales de `Vivienda.Planta`, y manos por planta con las viviendas reasignadas. Mantener identificadores de viviendas y habitaciones para conservar referencias de inspecciones y tareas de puesta en marcha.
+- Añadir contratos anidados y comandos/consultas MediatR con validación FluentValidation, siguiendo `ObrasFeature.cs` y `ResidentialFeature.cs`. Un endpoint de previsualización calculará totales y estimación normativa; otro creará la obra completa y toda la estructura en una transacción.
+- Calcular la estimación con `INormativaRepository.GetVersionNormativaAplicableAsync`: contar reglas generales por vivienda y reglas específicas por cada habitación tipada, replicando `InspectionFeature.cs`. El resultado será una previsión, no registros de inspección.
+- Actualizar los DTOs, repositorios y endpoints residenciales para consultar la jerarquía nueva sin romper las operaciones y las inspecciones existentes. En web, convertir el flujo de creación de `ObraFormModal.tsx` en un formulario amplio y dinámico; conservar el formulario simple para editar datos generales de una obra ya existente.
 
-### Flujo
+### Contratos y flujo
+- Entrada anidada `CrearObraConEstructuraInput`: datos generales de obra y portales; cada portal contiene escaleras, cada escalera plantas, cada planta manos, y cada mano una composición `{ tipoHabitacionId, cantidad }`.
+- `POST /api/obras/estructura/previsualizar` valida la configuración y devuelve los conteos de niveles y el total estimado de puntos de medición.
+- `POST /api/obras/estructura` persiste el mismo contrato de entrada en una transacción y devuelve la obra creada con sus totales.
+
 ```mermaid
 graph LR
- WEB[Detalle web] --> API[WorksEndpoints]
+ UI[Formulario React] --> API[Endpoints de obras]
  API --> APP[Handlers MediatR]
- APP --> TASK[Tareas por vivienda]
- APP --> NOTE[Notas por obra]
- TASK --> DB[(PostgreSQL)]
- NOTE --> DB
- WEB --> CLIENT[worksApi y React Query]
- CLIENT --> API
+ APP --> NORM[Normativa por fecha]
+ APP --> REPO[Repositorio EF]
+ REPO --> DB[(PostgreSQL)]
+ DB --> TREE[Portal Escalera Planta Mano Vivienda Habitacion]
+ APP --> PREVIEW[Totales y estimacion]
+ PREVIEW --> UI
 ```
 
 # Pruebas
 
-### Validación
-- Pruebas de repositorio/API con persistencia SQLite, siguiendo `ResidentialRepositoryTests.cs`; verificar migraciones y configuración EF para PostgreSQL.
-- Pruebas de autorización en el estilo de `WorksEndpointTests.cs`: solo sesiones autenticadas pueden crear notas; Técnicos pueden actualizar tareas; Consulta recibe prohibición al escribir tareas.
-- Pruebas web con Vitest y Testing Library, siguiendo `WorkDetailPage.test.tsx`.
-
-### Escenarios clave
-- Crear varias notas y comprobar que la primera permanece, que se muestran en orden cronológico inverso y que el autor/fecha corresponden a quien las creó.
-- Completar una tarea en una vivienda y comprobar que persiste al recargar y no cambia el estado de otra vivienda.
-- Mostrar tareas aún no registradas como pendientes y rechazar claves o viviendas inexistentes.
-- Comprobar la visibilidad de los controles según rol, errores de API y revalidación de consultas tras guardar.
+### Validación y escenarios
+- Extender pruebas SQLite de `ResidentialRepositoryTests.cs` para verificar la jerarquía, generación de una vivienda por mano y copia de la composición de habitaciones con sus tipos.
+- Extender `WorksEndpointTests.cs` para validar permisos `ManageWorks`, validaciones de cantidades y tipos inactivos/inexistentes, estimación con reglas generales y específicas, ausencia de versión normativa y atomicidad ante errores.
+- Añadir pruebas web con Vitest y Testing Library para agregar/quitar elementos de cada nivel, actualizar la vista previa, enviar la estructura y mostrar errores sin duplicar obras.
+- Verificar la migración con datos preexistentes en varias plantas: conserva viviendas, habitaciones e inspecciones y las agrupa bajo escalera/planta; verificar que el flujo de creación de inspecciones sigue encontrando los tipos de habitación.
+- Validar el ejemplo de 1 portal, 1 escalera, 7 plantas y 4 manos por planta: 28 viviendas; comprobar que el total de puntos coincide con las reglas aplicables a las composiciones A/B de dos habitaciones y C/D de tres habitaciones.
 
 # Delivery Steps
 
-### ✓ Step 1: Persistir el checklist de puesta en marcha por vivienda
-El backend ofrece y guarda el estado independiente de cada tarea de puesta en marcha para cada vivienda.
-- Añadir `TareaPuestaMarcha` y un catálogo fijo de tareas con claves estables en `Backend/ControlMediciones.Domain` y `Backend/ControlMediciones.Application/Works`.
-- Implementar contrato y repositorio de checklist, configuración EF y `DbSet` en `ControlMedicionesDbContext`; devolver como pendientes las tareas del catálogo sin estado persistido.
-- Exponer lectura y actualización del checklist en `WorksEndpoints.cs`, limitando la escritura a Administración, Supervisión y Técnicos.
-- Añadir migración PostgreSQL y pruebas de persistencia/API para estados, aislamiento entre viviendas y permisos.
+### ✓ Step 1: Persistir la jerarquía portal, escalera, planta, mano y vivienda
+El modelo y la migración representan la jerarquía física completa y conservan la estructura residencial ya almacenada.
+- Añadir entidades y relaciones EF para `Escalera` y `Planta`, asociar `Mano` a `Planta` y conservar `Vivienda` bajo su mano.
+- Persistir por mano la composición tipada de habitaciones y actualizar contratos/repositorios residenciales para leer la planta por la nueva relación.
+- Crear la migración PostgreSQL que genera una escalera predeterminada por portal, reconstruye plantas desde `Vivienda.Planta`, divide manos históricas por planta y reasigna viviendas manteniendo sus IDs.
+- Probar la conversión de datos previos, restricciones de unicidad y lectura de viviendas con sus habitaciones e inspecciones.
 
-### ✓ Step 2: Guardar notas históricas de obra en la API
-El backend conserva notas sucesivas por obra con autor y fecha sin sobrescribir las observaciones actuales.
-- Añadir `NotaObra`, configuración EF y el repositorio/contratos MediatR para consultar y crear notas.
-- Ampliar `ControlMedicionesDbContext` y crear la migración PostgreSQL correspondiente.
-- Añadir endpoints para listar y crear notas bajo la obra; derivar el autor de la sesión y permitir la creación a cualquier usuario autenticado.
-- Probar persistencia de varias notas, orden, autor, fecha y rechazo de sesiones no autenticadas.
+### ✓ Step 2: Añadir el alta transaccional y la estimación normativa
+La API previsualiza los totales y crea en una única transacción la obra, su estructura y las viviendas con habitaciones tipadas.
+- Definir el contrato anidado y validadores MediatR para portales, escaleras, plantas, manos y cantidades/tipos de habitación.
+- Implementar la creación del grafo y un endpoint de previsualización que devuelva conteos y estimación de puntos según `INormativaRepository` y la fecha normativa aplicable.
+- Replicar la semántica de `InspectionFeature`: reglas generales por vivienda y reglas específicas por habitación, sin crear inspecciones reales.
+- Autorizar las operaciones con `ManageWorks` y cubrir atomicidad, reglas normativas, tipos inválidos y falta de versión vigente con pruebas API/repositorio.
 
-### ✓ Step 3: Integrar el checklist en el detalle web de viviendas
-El detalle de obra permite revisar y marcar tareas por vivienda, y presenta el estado guardado al volver a cargar.
-- Añadir DTOs y métodos de API en `control-mediciones-client/src/features/works/types.ts` y `worksApi.ts`.
-- Incorporar el checklist junto a la vivienda en `WorkDetailPage.tsx`, usando las tareas sugeridas de equipos/conductos, filtros, entradas/salidas, mandos, funcionamiento, caudales y entrega.
-- Habilitar la actualización solo para Administración, Supervisión y Técnicos; invalidar las consultas de React Query después de guardar.
-- Añadir pruebas Vitest para estado pendiente/completada, guardado, carga, errores y permisos.
+### ✓ Step 3: Crear el formulario amplio de estructura de obra
+El flujo de nueva obra permite introducir datos generales y configurar dinámicamente todos los niveles con vista previa antes de guardar.
+- Actualizar `ObraFormModal.tsx` y `WorksPage.tsx` para capturar los datos completos de obra y añadir/quitar portales, escaleras, plantas y manos.
+- Permitir definir por mano la cantidad de habitaciones de cada tipo normativo y mostrar el resumen de viviendas, habitaciones y puntos estimados.
+- Conectar la vista previa y el envío a los contratos de `worksApi.ts`; conservar el flujo simple de edición de datos generales para obras existentes.
+- Añadir pruebas web de edición dinámica, resumen, validación, guardado y errores del servicio.
 
-### ✓ Step 4: Añadir historial de notas al detalle de obra
-Los usuarios autenticados pueden añadir notas al detalle y consultar las notas anteriores con autor y fecha.
-- Añadir el panel de historial y el formulario de nueva nota en `WorkDetailPage.tsx` o un componente del área `features/works`.
-- Conectar listado/creación a los métodos de `worksApi.ts`, mostrar primero las entradas recientes y limpiar el formulario tras guardar con éxito.
-- Mantener los controles de notas disponibles para toda sesión autenticada, sin hacer editable el historial previo ni alterar `Obra.Observaciones`.
-- Añadir pruebas Vitest para historial, creación, errores de API y actualización de la lista.
+### ✓ Step 4: Integrar la jerarquía nueva en el detalle de obra y las inspecciones
+El detalle web muestra la jerarquía persistida y las viviendas generadas continúan disponibles en el flujo actual de inspección.
+- Actualizar DTOs, `types.ts`, `worksApi.ts` y `WorkDetailPage.tsx` para recorrer portal → escalera → planta → mano → vivienda.
+- Adaptar las operaciones existentes de consulta y mantenimiento residencial a los nuevos IDs y relaciones, manteniendo accesibles las viviendas creadas antes y después del cambio.
+- Verificar que la creación de inspecciones conserva habitaciones y tipos y que checklist, notas e historial existentes siguen vinculados a las mismas viviendas/obras.
+- Probar el ejemplo de 7 plantas × 4 manos, confirmando 28 viviendas y la estimación correspondiente a las composiciones de dos y tres habitaciones.

@@ -77,6 +77,52 @@ namespace ControlMediciones.Persistence.Migrations.PostgreSql
                     b.ToTable("Auditoria", (string)null);
                 });
 
+            modelBuilder.Entity("ControlMediciones.Domain.ComposicionHabitacionMano", b =>
+                {
+                    b.Property<Guid>("ManoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TipoHabitacionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Cantidad")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ManoId", "TipoHabitacionId");
+
+                    b.HasIndex("TipoHabitacionId");
+
+                    b.ToTable("ComposicionesHabitacionesMano", (string)null);
+                });
+
+            modelBuilder.Entity("ControlMediciones.Domain.Escalera", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<Guid>("PortalId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PortalId", "Nombre")
+                        .IsUnique();
+
+                    b.ToTable("Escaleras", (string)null);
+                });
+
             modelBuilder.Entity("ControlMediciones.Domain.Habitacion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -179,7 +225,7 @@ namespace ControlMediciones.Persistence.Migrations.PostgreSql
                     b.Property<int>("NumeroHabitacionesPredeterminado")
                         .HasColumnType("integer");
 
-                    b.Property<Guid>("PortalId")
+                    b.Property<Guid>("PlantaId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset?>("UpdatedAtUtc")
@@ -187,7 +233,7 @@ namespace ControlMediciones.Persistence.Migrations.PostgreSql
 
                     b.HasKey("Id");
 
-                    b.HasIndex("PortalId", "Nombre")
+                    b.HasIndex("PlantaId", "Nombre")
                         .IsUnique();
 
                     b.ToTable("Manos", (string)null);
@@ -459,6 +505,32 @@ namespace ControlMediciones.Persistence.Migrations.PostgreSql
                     b.ToTable("OperacionesSincronizacion", (string)null);
                 });
 
+            modelBuilder.Entity("ControlMediciones.Domain.Planta", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("EscaleraId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Numero")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EscaleraId", "Numero")
+                        .IsUnique();
+
+                    b.ToTable("Plantas", (string)null);
+                });
+
             modelBuilder.Entity("ControlMediciones.Domain.Portal", b =>
                 {
                     b.Property<Guid>("Id")
@@ -709,9 +781,6 @@ namespace ControlMediciones.Persistence.Migrations.PostgreSql
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
-                    b.Property<int>("Planta")
-                        .HasColumnType("integer");
-
                     b.Property<string>("Puerta")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -722,7 +791,7 @@ namespace ControlMediciones.Persistence.Migrations.PostgreSql
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ManoId", "Planta", "Puerta")
+                    b.HasIndex("ManoId", "Puerta")
                         .IsUnique();
 
                     b.ToTable("Viviendas", (string)null);
@@ -929,6 +998,36 @@ namespace ControlMediciones.Persistence.Migrations.PostgreSql
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("ControlMediciones.Domain.ComposicionHabitacionMano", b =>
+                {
+                    b.HasOne("ControlMediciones.Domain.Mano", "Mano")
+                        .WithMany("ComposicionHabitaciones")
+                        .HasForeignKey("ManoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ControlMediciones.Domain.TipoHabitacion", "TipoHabitacion")
+                        .WithMany()
+                        .HasForeignKey("TipoHabitacionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Mano");
+
+                    b.Navigation("TipoHabitacion");
+                });
+
+            modelBuilder.Entity("ControlMediciones.Domain.Escalera", b =>
+                {
+                    b.HasOne("ControlMediciones.Domain.Portal", "Portal")
+                        .WithMany("Escaleras")
+                        .HasForeignKey("PortalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Portal");
+                });
+
             modelBuilder.Entity("ControlMediciones.Domain.Habitacion", b =>
                 {
                     b.HasOne("ControlMediciones.Domain.TipoHabitacion", "TipoHabitacion")
@@ -968,13 +1067,13 @@ namespace ControlMediciones.Persistence.Migrations.PostgreSql
 
             modelBuilder.Entity("ControlMediciones.Domain.Mano", b =>
                 {
-                    b.HasOne("ControlMediciones.Domain.Portal", "Portal")
+                    b.HasOne("ControlMediciones.Domain.Planta", "Planta")
                         .WithMany("Manos")
-                        .HasForeignKey("PortalId")
+                        .HasForeignKey("PlantaId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Portal");
+                    b.Navigation("Planta");
                 });
 
             modelBuilder.Entity("ControlMediciones.Domain.Medicion", b =>
@@ -1010,6 +1109,17 @@ namespace ControlMediciones.Persistence.Migrations.PostgreSql
                         .HasForeignKey("ObraId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("ControlMediciones.Domain.Planta", b =>
+                {
+                    b.HasOne("ControlMediciones.Domain.Escalera", "Escalera")
+                        .WithMany("Plantas")
+                        .HasForeignKey("EscaleraId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Escalera");
                 });
 
             modelBuilder.Entity("ControlMediciones.Domain.Portal", b =>
@@ -1123,6 +1233,11 @@ namespace ControlMediciones.Persistence.Migrations.PostgreSql
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ControlMediciones.Domain.Escalera", b =>
+                {
+                    b.Navigation("Plantas");
+                });
+
             modelBuilder.Entity("ControlMediciones.Domain.Inspeccion", b =>
                 {
                     b.Navigation("Mediciones");
@@ -1130,6 +1245,8 @@ namespace ControlMediciones.Persistence.Migrations.PostgreSql
 
             modelBuilder.Entity("ControlMediciones.Domain.Mano", b =>
                 {
+                    b.Navigation("ComposicionHabitaciones");
+
                     b.Navigation("Viviendas");
                 });
 
@@ -1138,9 +1255,14 @@ namespace ControlMediciones.Persistence.Migrations.PostgreSql
                     b.Navigation("Portales");
                 });
 
-            modelBuilder.Entity("ControlMediciones.Domain.Portal", b =>
+            modelBuilder.Entity("ControlMediciones.Domain.Planta", b =>
                 {
                     b.Navigation("Manos");
+                });
+
+            modelBuilder.Entity("ControlMediciones.Domain.Portal", b =>
+                {
+                    b.Navigation("Escaleras");
                 });
 
             modelBuilder.Entity("ControlMediciones.Domain.PuntoMedicion", b =>

@@ -29,7 +29,20 @@ const portal: PortalDto = {
   obraNombre: obra.nombre,
   nombre: 'Portal A',
   observaciones: null,
-  manoCount: 0,
+  manoCount: 1,
+  viviendaCount: 1,
+}
+
+const mano: ManoDto = {
+  id: 'mano-1',
+  portalId: portal.id,
+  portalNombre: portal.nombre,
+  escaleraId: 'escalera-1',
+  escaleraNombre: 'Escalera 1',
+  plantaId: 'planta-1',
+  plantaNumero: 1,
+  nombre: 'Mano derecha',
+  numeroHabitacionesPredeterminado: 2,
   viviendaCount: 1,
 }
 
@@ -39,6 +52,9 @@ const vivienda: ViviendaDto = {
   obraNombre: obra.nombre,
   portalId: portal.id,
   portalNombre: portal.nombre,
+  escaleraId: 'escalera-1',
+  escaleraNombre: 'Escalera 1',
+  plantaId: 'planta-1',
   manoId: 'mano-1',
   manoNombre: 'Mano derecha',
   planta: 1,
@@ -86,6 +102,9 @@ describe('WorkDetailPage checklist', () => {
 
     renderWorkDetail(technician)
     await user.click(await screen.findByRole('button', { name: /Portal A/ }))
+
+    expect(await screen.findAllByRole('heading', { name: 'Escalera 1' })).toHaveLength(2)
+    expect(screen.getAllByRole('heading', { name: 'Planta 1' })).toHaveLength(2)
 
     const checkbox = await screen.findByRole('checkbox', { name: tarea.titulo })
     expect(checkbox).not.toBeChecked()
@@ -210,7 +229,7 @@ function mockWorkDetails() {
   vi.spyOn(worksApi, 'listPortales').mockResolvedValue([portal])
   vi.spyOn(worksApi, 'listNotas').mockResolvedValue([])
   vi.spyOn(reportingApi, 'portalStatistics').mockResolvedValue([])
-  vi.spyOn(worksApi, 'listManos').mockResolvedValue([] as ManoDto[])
+  vi.spyOn(worksApi, 'listManos').mockResolvedValue([mano])
   vi.spyOn(worksApi, 'listViviendasByPortal').mockResolvedValue({
     items: [vivienda], page: 1, pageSize: 10, totalCount: 1, totalPages: 1,
   })

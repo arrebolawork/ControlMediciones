@@ -6,7 +6,7 @@ public sealed class Vivienda : Entity
     {
     }
 
-    public Vivienda(Guid manoId, int planta, string puerta, string? observaciones = null)
+    public Vivienda(Guid manoId, string puerta, string? observaciones = null)
     {
         if (manoId == Guid.Empty)
         {
@@ -14,15 +14,12 @@ public sealed class Vivienda : Entity
         }
 
         ManoId = manoId;
-        Planta = planta;
         Puerta = Required(puerta, nameof(puerta), 20);
         Estado = EstadoVivienda.Activa;
         Observaciones = Optional(observaciones, 2000);
     }
 
     public Guid ManoId { get; private set; }
-
-    public int Planta { get; private set; }
 
     public string Puerta { get; private set; } = string.Empty;
 
@@ -34,7 +31,7 @@ public sealed class Vivienda : Entity
 
     public ICollection<Habitacion> Habitaciones { get; private set; } = new List<Habitacion>();
 
-    public void Actualizar(int planta, string puerta, EstadoVivienda estado, string? observaciones)
+    public void Actualizar(string puerta, EstadoVivienda estado, string? observaciones)
     {
         if (!Enum.IsDefined(estado))
         {
@@ -43,10 +40,20 @@ public sealed class Vivienda : Entity
 
         var puertaNormalizada = Required(puerta, nameof(puerta), 20);
         var observacionesNormalizadas = Optional(observaciones, 2000);
-        Planta = planta;
         Puerta = puertaNormalizada;
         Estado = estado;
         Observaciones = observacionesNormalizadas;
+        MarkUpdated(DateTimeOffset.UtcNow);
+    }
+
+    public void ReasignarMano(Guid manoId)
+    {
+        if (manoId == Guid.Empty)
+        {
+            throw new ArgumentException("La mano es obligatoria.", nameof(manoId));
+        }
+
+        ManoId = manoId;
         MarkUpdated(DateTimeOffset.UtcNow);
     }
 

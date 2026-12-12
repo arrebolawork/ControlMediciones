@@ -77,13 +77,13 @@ public sealed class ErpAdapterTests
         await dbContext.Database.EnsureCreatedAsync();
 
         var obra = new Obra("Obra ERP");
-        var portal = new Portal(obra.Id, "Portal ERP");
-        var mano = new Mano(portal.Id, "Mano ERP", 1);
-        var vivienda = new Vivienda(mano.Id, 1, "A");
+        var hierarchy = ResidentialTestHierarchy.Create(obra.Id, "Portal ERP", "Mano ERP", 1);
+        var vivienda = new Vivienda(hierarchy.Mano.Id, "A");
         var version = new VersionNormativa("RITE-ERP", "Normativa ERP", new DateOnly(2026, 1, 1));
         var inspection = new Inspeccion(Guid.NewGuid(), vivienda.Id, "tecnico-1", new DateOnly(2026, 8, 1),
             version.Id, version.Codigo, DateTimeOffset.UtcNow);
-        dbContext.AddRange(obra, portal, mano, vivienda, version, inspection);
+        dbContext.AddRange(obra, hierarchy.Portal, hierarchy.Escalera, hierarchy.Planta, hierarchy.Mano,
+            vivienda, version, inspection);
         await dbContext.SaveChangesAsync();
 
         var repository = new InspectionRepository(dbContext);

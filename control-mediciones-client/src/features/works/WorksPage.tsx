@@ -7,6 +7,7 @@ import { ApiError, type AuthSession } from '../../lib/api'
 import { useFeedback } from '../notifications/useFeedback'
 import { TimedAlert } from '../notifications/TimedAlert'
 import type { EstadoObra, ObraDto } from './types'
+import { ObraEstructuraForm } from './ObraEstructuraForm'
 import { ObraFormModal } from './ObraFormModal'
 import { worksApi, type ObraInput, type ObraUpdateInput } from './worksApi'
 
@@ -60,6 +61,18 @@ export function WorksPage({ session }: { session: AuthSession }) {
       setEditingObra(null)
       setActionError(null)
       notify('Obra guardada correctamente.', 'success')
+    },
+    onError: (error) => setActionError(getErrorMessage(error)),
+  })
+
+  const createStructureMutation = useMutation({
+    mutationFn: worksApi.createWithStructure,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['obras'] })
+      setFormOpened(false)
+      setEditingObra(null)
+      setActionError(null)
+      notify('Obra y viviendas creadas correctamente.', 'success')
     },
     onError: (error) => setActionError(getErrorMessage(error)),
   })
@@ -181,9 +194,15 @@ export function WorksPage({ session }: { session: AuthSession }) {
         </>
       )}
 
-      <ObraFormModal opened={formOpened} obra={editingObra} saving={saveMutation.isPending}
-        onClose={() => { setFormOpened(false); setEditingObra(null) }}
-        onSubmit={(id, input) => saveMutation.mutate({ id, input })} />
+      {editingObra ? (
+        <ObraFormModal opened={formOpened} obra={editingObra} saving={saveMutation.isPending}
+          onClose={() => { setFormOpened(false); setEditingObra(null) }}
+          onSubmit={(id, input) => saveMutation.mutate({ id, input })} />
+      ) : (
+        <ObraEstructuraForm key={formOpened ? 'open' : 'closed'} opened={formOpened} saving={createStructureMutation.isPending}
+          onClose={() => { setFormOpened(false); setEditingObra(null) }}
+          onSubmit={(input) => createStructureMutation.mutate(input)} />
+      )}
       <Modal opened={deletingObra !== null} onClose={() => setDeletingObra(null)} title="Eliminar obra" centered>
         <Stack gap="md">
           <Text>¿Quieres eliminar <strong>{deletingObra?.nombre}</strong>? Solo se podrá si no tiene portales asociados.</Text>

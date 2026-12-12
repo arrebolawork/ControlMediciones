@@ -21,9 +21,8 @@ public sealed class SyncOperationTests
         await dbContext.Database.EnsureCreatedAsync();
 
         var obra = new Obra("Obra sync");
-        var portal = new Portal(obra.Id, "Portal S");
-        var mano = new Mano(portal.Id, "Mano S", 1);
-        var vivienda = new Vivienda(mano.Id, 1, "A");
+        var hierarchy = ResidentialTestHierarchy.Create(obra.Id, "Portal S", "Mano S", 1);
+        var vivienda = new Vivienda(hierarchy.Mano.Id, "A");
         vivienda.EstablecerHabitaciones(["General"]);
         var point = new PuntoMedicion("GEN-SYNC", "Caudal", TipoPuntoMedicion.Admision, "l/s");
         var version = new VersionNormativa("RITE-SYNC", "Norma sync", new DateOnly(2026, 1, 1));
@@ -32,7 +31,8 @@ public sealed class SyncOperationTests
         var measurement = new Medicion(inspection.Id, null, point.Id, point.Codigo, point.Nombre, point.Tipo,
             version.Codigo, 10m, point.Unidad, obligatoria: true);
         inspection.AgregarMedicion(measurement);
-        dbContext.AddRange(obra, portal, mano, vivienda, point, version, inspection);
+        dbContext.AddRange(obra, hierarchy.Portal, hierarchy.Escalera, hierarchy.Planta, hierarchy.Mano,
+            vivienda, point, version, inspection);
         await dbContext.SaveChangesAsync();
 
         var repository = new InspectionRepository(dbContext);

@@ -23,9 +23,41 @@ public sealed class PortalConfiguration : IEntityTypeConfiguration<Portal>
         builder.Property(portal => portal.Observaciones).HasMaxLength(1000);
         builder.Property(portal => portal.CreatedAtUtc).IsRequired();
         builder.HasIndex(portal => new { portal.ObraId, portal.Nombre }).IsUnique();
-        builder.HasMany(portal => portal.Manos)
-            .WithOne(mano => mano.Portal)
-            .HasForeignKey(mano => mano.PortalId)
+        builder.HasMany(portal => portal.Escaleras)
+            .WithOne(escalera => escalera.Portal)
+            .HasForeignKey(escalera => escalera.PortalId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class EscaleraConfiguration : IEntityTypeConfiguration<Escalera>
+{
+    public void Configure(EntityTypeBuilder<Escalera> builder)
+    {
+        builder.ToTable("Escaleras");
+        builder.HasKey(escalera => escalera.Id);
+        builder.Property(escalera => escalera.Nombre).HasMaxLength(80).IsRequired();
+        builder.Property(escalera => escalera.CreatedAtUtc).IsRequired();
+        builder.HasIndex(escalera => new { escalera.PortalId, escalera.Nombre }).IsUnique();
+        builder.HasMany(escalera => escalera.Plantas)
+            .WithOne(planta => planta.Escalera)
+            .HasForeignKey(planta => planta.EscaleraId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public sealed class PlantaConfiguration : IEntityTypeConfiguration<Planta>
+{
+    public void Configure(EntityTypeBuilder<Planta> builder)
+    {
+        builder.ToTable("Plantas");
+        builder.HasKey(planta => planta.Id);
+        builder.Property(planta => planta.Numero).IsRequired();
+        builder.Property(planta => planta.CreatedAtUtc).IsRequired();
+        builder.HasIndex(planta => new { planta.EscaleraId, planta.Numero }).IsUnique();
+        builder.HasMany(planta => planta.Manos)
+            .WithOne(mano => mano.Planta)
+            .HasForeignKey(mano => mano.PlantaId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
@@ -38,10 +70,28 @@ public sealed class ManoConfiguration : IEntityTypeConfiguration<Mano>
         builder.HasKey(mano => mano.Id);
         builder.Property(mano => mano.Nombre).HasMaxLength(80).IsRequired();
         builder.Property(mano => mano.CreatedAtUtc).IsRequired();
-        builder.HasIndex(mano => new { mano.PortalId, mano.Nombre }).IsUnique();
+        builder.HasIndex(mano => new { mano.PlantaId, mano.Nombre }).IsUnique();
+        builder.HasMany(mano => mano.ComposicionHabitaciones)
+            .WithOne(composicion => composicion.Mano)
+            .HasForeignKey(composicion => composicion.ManoId)
+            .OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(mano => mano.Viviendas)
             .WithOne(vivienda => vivienda.Mano)
             .HasForeignKey(vivienda => vivienda.ManoId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class ComposicionHabitacionManoConfiguration : IEntityTypeConfiguration<ComposicionHabitacionMano>
+{
+    public void Configure(EntityTypeBuilder<ComposicionHabitacionMano> builder)
+    {
+        builder.ToTable("ComposicionesHabitacionesMano");
+        builder.HasKey(composicion => new { composicion.ManoId, composicion.TipoHabitacionId });
+        builder.Property(composicion => composicion.Cantidad).IsRequired();
+        builder.HasOne(composicion => composicion.TipoHabitacion)
+            .WithMany()
+            .HasForeignKey(composicion => composicion.TipoHabitacionId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
@@ -57,7 +107,7 @@ public sealed class ViviendaConfiguration : IEntityTypeConfiguration<Vivienda>
             .HasDefaultValue(EstadoVivienda.Activa).IsRequired();
         builder.Property(vivienda => vivienda.Observaciones).HasMaxLength(2000);
         builder.Property(vivienda => vivienda.CreatedAtUtc).IsRequired();
-        builder.HasIndex(vivienda => new { vivienda.ManoId, vivienda.Planta, vivienda.Puerta }).IsUnique();
+        builder.HasIndex(vivienda => new { vivienda.ManoId, vivienda.Puerta }).IsUnique();
         builder.HasMany(vivienda => vivienda.Habitaciones)
             .WithOne(habitacion => habitacion.Vivienda)
             .HasForeignKey(habitacion => habitacion.ViviendaId)

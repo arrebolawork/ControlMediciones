@@ -42,9 +42,8 @@ public sealed class NotificationRepositoryTests
 
         var obra = new Obra("Obra con alertas", "Cliente", fechaLimiteEntrega: new DateOnly(2026, 1, 15));
         obra.Actualizar(obra.Nombre, obra.Cliente, null, null, new DateOnly(2026, 1, 15), EstadoObra.EnCurso, null);
-        var portal = new Portal(obra.Id, "Portal 1");
-        var mano = new Mano(portal.Id, "Mano A", 1);
-        var vivienda = new Vivienda(mano.Id, 1, "A");
+        var hierarchy = ResidentialTestHierarchy.Create(obra.Id, "Portal 1", "Mano A", 1);
+        var vivienda = new Vivienda(hierarchy.Mano.Id, "A");
         vivienda.EstablecerHabitaciones(["General"]);
         var room = vivienda.Habitaciones.Single();
         var point = new PuntoMedicion("GEN-1", "Caudal general", TipoPuntoMedicion.Admision, "l/s");
@@ -56,7 +55,8 @@ public sealed class NotificationRepositoryTests
         measurement.ActualizarValor(5m, technician.Id, null, DateTimeOffset.UtcNow);
         inspection.AgregarMedicion(measurement);
         inspection.RecalcularEstado(DateTimeOffset.UtcNow);
-        dbContext.AddRange(obra, portal, mano, vivienda, point, version, inspection);
+        dbContext.AddRange(obra, hierarchy.Portal, hierarchy.Escalera, hierarchy.Planta, hierarchy.Mano,
+            vivienda, point, version, inspection);
         await dbContext.SaveChangesAsync();
 
         var repository = new NotificationRepository(dbContext, users);

@@ -47,7 +47,9 @@ public sealed class ObrasRepository(ControlMedicionesDbContext dbContext) : IObr
                 obra.Estado,
                 obra.Observaciones,
                 obra.Portales.Count,
-                obra.Portales.SelectMany(portal => portal.Manos).SelectMany(mano => mano.Viviendas).Count()))
+                obra.Portales.SelectMany(portal => portal.Escaleras)
+                    .SelectMany(escalera => escalera.Plantas).SelectMany(planta => planta.Manos)
+                    .SelectMany(mano => mano.Viviendas).Count()))
             .ToListAsync(cancellationToken);
 
         return new PagedResult<ObraDto>(items, filters.Page, filters.PageSize, totalCount);
@@ -66,7 +68,9 @@ public sealed class ObrasRepository(ControlMedicionesDbContext dbContext) : IObr
                 obra.Estado,
                 obra.Observaciones,
                 obra.Portales.Count,
-                obra.Portales.SelectMany(portal => portal.Manos).SelectMany(mano => mano.Viviendas).Count()))
+                obra.Portales.SelectMany(portal => portal.Escaleras)
+                    .SelectMany(escalera => escalera.Plantas).SelectMany(planta => planta.Manos)
+                    .SelectMany(mano => mano.Viviendas).Count()))
             .SingleOrDefaultAsync(cancellationToken);
 
     public Task<Obra?> GetTrackedByIdAsync(Guid id, CancellationToken cancellationToken) =>

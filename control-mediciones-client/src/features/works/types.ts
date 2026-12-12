@@ -23,6 +23,55 @@ export interface ObraDto {
   viviendaCount: number
 }
 
+export interface CrearObraConEstructuraInput {
+  nombre: string
+  cliente: string | null
+  direccion: string | null
+  fechaInicio: string | null
+  fechaLimiteEntrega: string | null
+  observaciones: string | null
+  portales: PortalEstructuraInput[]
+}
+
+export interface PortalEstructuraInput {
+  nombre: string
+  observaciones: string | null
+  escaleras: EscaleraEstructuraInput[]
+}
+
+export interface EscaleraEstructuraInput {
+  nombre: string
+  plantas: PlantaEstructuraInput[]
+}
+
+export interface PlantaEstructuraInput {
+  numero: number
+  manos: ManoEstructuraInput[]
+}
+
+export interface ManoEstructuraInput {
+  nombre: string
+  habitaciones: ComposicionHabitacionInput[]
+}
+
+export interface ComposicionHabitacionInput {
+  tipoHabitacionId: string
+  cantidad: number
+}
+
+export interface PrevisualizacionObraDto {
+  fechaNormativa: string
+  versionNormativaCodigo: string | null
+  portalCount: number
+  escaleraCount: number
+  plantaCount: number
+  manoCount: number
+  viviendaCount: number
+  habitacionCount: number
+  puntosMedicionEstimados: number | null
+  estimacionDisponible: boolean
+}
+
 export interface PortalDto {
   id: string
   obraId: string
@@ -37,6 +86,10 @@ export interface ManoDto {
   id: string
   portalId: string
   portalNombre: string
+  escaleraId: string
+  escaleraNombre: string
+  plantaId: string
+  plantaNumero: number
   nombre: string
   numeroHabitacionesPredeterminado: number
   viviendaCount: number
@@ -48,6 +101,9 @@ export interface ViviendaDto {
   obraNombre: string
   portalId: string
   portalNombre: string
+  escaleraId: string
+  escaleraNombre: string
+  plantaId: string
   manoId: string
   manoNombre: string
   planta: number

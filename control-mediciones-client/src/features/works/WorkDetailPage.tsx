@@ -359,6 +359,9 @@ function PortalCard({ portal, obraId, canManage, canUpdateChecklist, onError, on
     onError: error => onError(errorMessage(error)),
   })
 
+  const manosPorEstructura = groupByResidentialLevels(manosQuery.data ?? [], mano => mano.plantaNumero)
+  const viviendasPorEstructura = groupByResidentialLevels(viviendasQuery.data?.items ?? [], vivienda => vivienda.planta)
+
   return (
     <article className={`portal-card${expanded ? ' portal-card--expanded' : ''}`}>
       <div className="portal-card-header">
@@ -390,15 +393,27 @@ function PortalCard({ portal, obraId, canManage, canUpdateChecklist, onError, on
             <Text className="portal-empty-note" c="dimmed">Este portal aún no tiene manos.</Text>
           ) : (
             <div className="mano-list">
-              {manosQuery.data.map(mano => (
-                <div className="mano-row" key={mano.id}>
-                  <div className="mano-copy"><strong>{mano.nombre}</strong><span>{mano.numeroHabitacionesPredeterminado} habitaciones predeterminadas · {mano.viviendaCount} viviendas</span></div>
-                  {canManage && <div className="mano-actions">
-                    <Button size="xs" variant="light" onClick={() => setViviendaForm({ manoId: mano.id, vivienda: null })}>Añadir vivienda</Button>
-                    <Button size="xs" variant="default" onClick={() => { setEditingMano(mano); setManoFormOpened(true) }}>Editar</Button>
-                    <Button size="xs" variant="subtle" color="red" onClick={() => setManoDelete(mano)}>Eliminar</Button>
-                  </div>}
-                </div>
+                {manosPorEstructura.map(escalera => (
+                <section className="residential-staircase-group" key={escalera.id}>
+                  <Title order={4}>{escalera.nombre}</Title>
+                  {escalera.plantas.map(planta => (
+                    <section className="residential-floor-group" key={planta.id}>
+                      <Title order={5}>Planta {planta.numero}</Title>
+                      <div className="mano-list">
+                        {planta.items.map(mano => (
+                          <div className="mano-row" key={mano.id}>
+                            <div className="mano-copy"><strong>{mano.nombre}</strong><span>{mano.numeroHabitacionesPredeterminado} habitaciones predeterminadas · {mano.viviendaCount} viviendas</span></div>
+                            {canManage && <div className="mano-actions">
+                              <Button size="xs" variant="light" onClick={() => setViviendaForm({ manoId: mano.id, vivienda: null })}>Añadir vivienda</Button>
+                              <Button size="xs" variant="default" onClick={() => { setEditingMano(mano); setManoFormOpened(true) }}>Editar</Button>
+                              <Button size="xs" variant="subtle" color="red" onClick={() => setManoDelete(mano)}>Eliminar</Button>
+                            </div>}
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  ))}
+                </section>
               ))}
             </div>
           )}
@@ -415,12 +430,24 @@ function PortalCard({ portal, obraId, canManage, canUpdateChecklist, onError, on
           ) : (
             <>
               <div className="dwelling-grid">
-                {viviendasQuery.data.items.map(vivienda => (
-                  <DwellingCard key={vivienda.id} vivienda={vivienda} canManage={canManage}
-                    canUpdateChecklist={canUpdateChecklist}
-                    onEdit={() => setViviendaForm({ manoId: vivienda.manoId, vivienda })}
-                    onEditRooms={() => setRoomsVivienda(vivienda)}
-                    onDelete={() => setViviendaDelete(vivienda)} />
+                {viviendasPorEstructura.map(escalera => (
+                  <section className="residential-staircase-group" key={escalera.id}>
+                    <Title order={4}>{escalera.nombre}</Title>
+                    {escalera.plantas.map(planta => (
+                      <section className="residential-floor-group" key={planta.id}>
+                        <Title order={5}>Planta {planta.numero}</Title>
+                        <div className="dwelling-grid">
+                          {planta.items.map(vivienda => (
+                            <DwellingCard key={vivienda.id} vivienda={vivienda} canManage={canManage}
+                              canUpdateChecklist={canUpdateChecklist}
+                              onEdit={() => setViviendaForm({ manoId: vivienda.manoId, vivienda })}
+                              onEditRooms={() => setRoomsVivienda(vivienda)}
+                              onDelete={() => setViviendaDelete(vivienda)} />
+                          ))}
+                        </div>
+                      </section>
+                    ))}
+                  </section>
                 ))}
               </div>
               {viviendasQuery.data.totalPages > 1 && <div className="works-pagination">
@@ -453,6 +480,43 @@ function PortalCard({ portal, obraId, canManage, canUpdateChecklist, onError, on
         loading={deleteMutation.isPending} onClose={() => setViviendaDelete(null)} onConfirm={() => viviendaDelete && deleteMutation.mutate({ type: 'vivienda', id: viviendaDelete.id })} />
     </article>
   )
+}
+
+interface ResidentialHierarchyItem {
+  escaleraId: string
+  escaleraNombre: string
+  plantaId: string
+}
+
+function groupByResidentialLevels<T extends ResidentialHierarchyItem>(
+  items: T[],
+  floorNumber: (item: T) => number,
+) {
+  const staircases = new Map<string, {
+    id: string
+    nombre: string
+    plantas: Map<string, { id: string; numero: number; items: T[] }>
+  }>()
+
+  for (const item of items) {
+    let staircase = staircases.get(item.escaleraId)
+    if (!staircase) {
+      staircase = { id: item.escaleraId, nombre: item.escaleraNombre, plantas: new Map() }
+      staircases.set(item.escaleraId, staircase)
+    }
+
+    let floor = staircase.plantas.get(item.plantaId)
+    if (!floor) {
+      floor = { id: item.plantaId, numero: floorNumber(item), items: [] }
+      staircase.plantas.set(item.plantaId, floor)
+    }
+    floor.items.push(item)
+  }
+
+  return Array.from(staircases.values()).map(staircase => ({
+    ...staircase,
+    plantas: Array.from(staircase.plantas.values()).sort((left, right) => left.numero - right.numero),
+  }))
 }
 
 function DwellingCard({ vivienda, canManage, canUpdateChecklist, onEdit, onEditRooms, onDelete }: {

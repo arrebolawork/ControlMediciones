@@ -68,6 +68,23 @@ public sealed class WorksEndpointTests
     }
 
     [Fact]
+    public async Task StructuredWorkEndpointsRequireTheManageWorksPermission()
+    {
+        using var factory = CreateFactory();
+        using var client = CreateClient(factory, "Consulta");
+        var token = await GetCsrfToken(client);
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/obras/estructura")
+        {
+            Content = JsonContent.Create(new { })
+        };
+        request.Headers.Add("X-CSRF-TOKEN", token);
+
+        var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
     public async Task CreateEndpointRunsValidationAndReturnsCreatedResponse()
     {
         using var factory = CreateFactory();
@@ -461,5 +478,6 @@ internal sealed class FakeObrasRepository : IObrasRepository
     private static ObraDto ToDto(Obra obra) => new(
         obra.Id, obra.Nombre, obra.Cliente, obra.Direccion, obra.FechaInicio, obra.FechaLimiteEntrega,
         obra.Estado, obra.Observaciones, obra.Portales.Count,
-        obra.Portales.SelectMany(portal => portal.Manos).SelectMany(mano => mano.Viviendas).Count());
+        obra.Portales.SelectMany(portal => portal.Escaleras).SelectMany(escalera => escalera.Plantas)
+            .SelectMany(planta => planta.Manos).SelectMany(mano => mano.Viviendas).Count());
 }

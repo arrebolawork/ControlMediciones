@@ -22,9 +22,8 @@ public sealed class InspectionRepositoryTests
         await dbContext.Database.EnsureCreatedAsync();
 
         var obra = new Obra("Obra normativa");
-        var portal = new Portal(obra.Id, "Portal 1");
-        var mano = new Mano(portal.Id, "Mano A", 2);
-        var vivienda = new Vivienda(mano.Id, 1, "A");
+        var hierarchy = ResidentialTestHierarchy.Create(obra.Id, "Portal 1", "Mano A", 1, 2);
+        var vivienda = new Vivienda(hierarchy.Mano.Id, "A");
         vivienda.EstablecerHabitaciones(["Baño", "Dormitorio"]);
         var point = new PuntoMedicion("ADM-01", "Caudal de admisión", TipoPuntoMedicion.Admision, "l/s");
         var secondPoint = new PuntoMedicion("EXT-01", "Caudal de extracción", TipoPuntoMedicion.Extraccion, "l/s");
@@ -34,7 +33,8 @@ public sealed class InspectionRepositoryTests
         version.AgregarRegla(rule);
         version.AgregarRegla(secondRule);
         version.Activar();
-        dbContext.AddRange(obra, portal, mano, vivienda, point, secondPoint, version);
+        dbContext.AddRange(obra, hierarchy.Portal, hierarchy.Escalera, hierarchy.Planta, hierarchy.Mano,
+            vivienda, point, secondPoint, version);
         await dbContext.SaveChangesAsync();
 
         var residential = new ResidentialRepository(dbContext);
@@ -91,9 +91,8 @@ public sealed class InspectionRepositoryTests
         await dbContext.Database.EnsureCreatedAsync();
 
         var obra = new Obra("Obra por tipo");
-        var portal = new Portal(obra.Id, "Portal B");
-        var mano = new Mano(portal.Id, "Mano B", 2);
-        var vivienda = new Vivienda(mano.Id, 1, "A");
+        var hierarchy = ResidentialTestHierarchy.Create(obra.Id, "Portal B", "Mano B", 1, 2);
+        var vivienda = new Vivienda(hierarchy.Mano.Id, "A");
         var dormitorio = new TipoHabitacion("DORM", "Dormitorio");
         var baño = new TipoHabitacion("BANO", "Baño");
         vivienda.EstablecerHabitaciones([
@@ -108,7 +107,8 @@ public sealed class InspectionRepositoryTests
         version.AgregarRegla(new ReglaNormativa(version.Id, puntoDormitorio.Id, 10m, "l/s", true));
         version.AgregarRegla(new ReglaNormativa(version.Id, puntoBaño.Id, 8m, "l/s", true));
         version.Activar();
-        dbContext.AddRange(obra, portal, mano, vivienda, dormitorio, baño, puntoDormitorio, puntoBaño, version);
+        dbContext.AddRange(obra, hierarchy.Portal, hierarchy.Escalera, hierarchy.Planta, hierarchy.Mano,
+            vivienda, dormitorio, baño, puntoDormitorio, puntoBaño, version);
         await dbContext.SaveChangesAsync();
 
         var inspections = new InspectionRepository(dbContext);

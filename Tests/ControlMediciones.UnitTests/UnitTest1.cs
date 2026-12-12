@@ -45,7 +45,7 @@ public sealed class DomainAndValidationTests
     [Fact]
     public void ViviendaRejectsDuplicateRoomNamesIgnoringCase()
     {
-        var vivienda = new Vivienda(Guid.NewGuid(), 1, "A");
+        var vivienda = new Vivienda(Guid.NewGuid(), "A");
 
         Assert.Throws<ArgumentException>(() => vivienda.EstablecerHabitaciones(["Salón", "salón"]));
         Assert.Empty(vivienda.Habitaciones);

@@ -33,16 +33,26 @@ public sealed class ReportingRepositoryTests
             new DateOnly(2026, 1, 9), EstadoObra.EnCurso, null);
 
         var portalA = new Portal(activeWork.Id, "Portal A");
-        var handA = new Mano(portalA.Id, "Mano A", 1);
-        var favorableHome = CreateHome(handA.Id, 1, "A");
-        var pendingHome = CreateHome(handA.Id, 2, "A");
-        var incompleteHome = CreateHome(handA.Id, 3, "A");
+        var staircaseA = new Escalera(portalA.Id, "Escalera 1");
+        var floorA1 = new Planta(staircaseA.Id, 1);
+        var floorA2 = new Planta(staircaseA.Id, 2);
+        var floorA3 = new Planta(staircaseA.Id, 3);
+        var handA1 = new Mano(floorA1.Id, "Mano A", 1);
+        var handA2 = new Mano(floorA2.Id, "Mano A", 1);
+        var handA3 = new Mano(floorA3.Id, "Mano A", 1);
+        var favorableHome = CreateHome(handA1.Id, "A");
+        var pendingHome = CreateHome(handA2.Id, "A");
+        var incompleteHome = CreateHome(handA3.Id, "A");
         var portalCompleted = new Portal(completedWork.Id, "Portal C");
-        var handCompleted = new Mano(portalCompleted.Id, "Mano C", 1);
-        var completedPendingHome = CreateHome(handCompleted.Id, 1, "A");
+        var staircaseCompleted = new Escalera(portalCompleted.Id, "Escalera 1");
+        var floorCompleted = new Planta(staircaseCompleted.Id, 1);
+        var handCompleted = new Mano(floorCompleted.Id, "Mano C", 1);
+        var completedPendingHome = CreateHome(handCompleted.Id, "A");
         var portalOverdue = new Portal(overdueWork.Id, "Portal V");
-        var handOverdue = new Mano(portalOverdue.Id, "Mano V", 1);
-        var unfavorableHome = CreateHome(handOverdue.Id, 1, "A");
+        var staircaseOverdue = new Escalera(portalOverdue.Id, "Escalera 1");
+        var floorOverdue = new Planta(staircaseOverdue.Id, 1);
+        var handOverdue = new Mano(floorOverdue.Id, "Mano V", 1);
+        var unfavorableHome = CreateHome(handOverdue.Id, "A");
 
         var version = new VersionNormativa("RITE-REPORT", "Normativa de informes", start);
         var point = new PuntoMedicion("GEN-1", "Caudal general", TipoPuntoMedicion.Admision, "l/s");
@@ -51,9 +61,11 @@ public sealed class ReportingRepositoryTests
         var incomplete = new Inspeccion(Guid.NewGuid(), incompleteHome.Id, "tecnico-1", new DateOnly(2026, 1, 8),
             version.Id, version.Codigo, DateTimeOffset.UtcNow);
         var overdueUnfavorable = CreateInspection(unfavorableHome, version, point, new DateOnly(2026, 1, 8), 3m);
-        dbContext.AddRange(activeWork, completedWork, overdueWork, portalA, handA, favorableHome, pendingHome,
-            incompleteHome, portalCompleted, handCompleted, completedPendingHome, portalOverdue, handOverdue,
-            unfavorableHome, version, point, oldUnfavorable, latestFavorable, incomplete, overdueUnfavorable);
+        dbContext.AddRange(activeWork, completedWork, overdueWork, portalA, staircaseA, floorA1, floorA2, floorA3,
+            handA1, handA2, handA3, favorableHome, pendingHome, incompleteHome, portalCompleted,
+            staircaseCompleted, floorCompleted, handCompleted, completedPendingHome, portalOverdue,
+            staircaseOverdue, floorOverdue, handOverdue, unfavorableHome, version, point, oldUnfavorable,
+            latestFavorable, incomplete, overdueUnfavorable);
         await dbContext.SaveChangesAsync();
 
         var repository = new ReportingRepository(dbContext);
@@ -89,9 +101,9 @@ public sealed class ReportingRepositoryTests
         Assert.Equal(1, comparison.Single(item => item.ObraId == overdueWork.Id).Desfavorables);
     }
 
-    private static Vivienda CreateHome(Guid manoId, int floor, string door)
+    private static Vivienda CreateHome(Guid manoId, string door)
     {
-        var vivienda = new Vivienda(manoId, floor, door);
+        var vivienda = new Vivienda(manoId, door);
         vivienda.EstablecerHabitaciones(["General"]);
         return vivienda;
     }
